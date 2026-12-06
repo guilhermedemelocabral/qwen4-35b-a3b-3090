@@ -1,0 +1,388 @@
+{
+  "description": "The four-prompt gate (Portuguese, Python, Chinese, Thai), each prompt sent twice at temperature 0, plus a repeated 1,185-token prompt for prefix reuse. Every run in which the gate ran, including the earlier RTN trial.",
+  "note": "A prompt 'passes' only if the repeat reproduces the same tokens; none did in any run. No gate run exists for BF16.",
+  "runs": [
+    {
+      "run": "01 (final checkpoint)",
+      "checkpoint": "hybrid 14xW8 + 26xW4 (SignRound)",
+      "cards": 2,
+      "tensor_parallel_size": 2,
+      "pipeline_parallel_size": 1,
+      "expert_parallel": false,
+      "kv_cache_dtype": "auto",
+      "mtp_tokens": 0,
+      "prompts_passed": 0,
+      "prompts_total": 4,
+      "fallback_codes": [
+        "RUNTIME_OUTPUT_INSTABILITY"
+      ],
+      "temperature": 0.0,
+      "seed": 42,
+      "repeat_common_prefix_tokens": {
+        "ptbr": 41,
+        "python_code": 1,
+        "cjk": 3,
+        "thai": 56
+      },
+      "cjk_chars_in_non_cjk_answers": {
+        "ptbr": [],
+        "python_code": [],
+        "thai": [
+          "生",
+          "成",
+          "算",
+          "力"
+        ]
+      },
+      "prefix_reuse": {
+        "prompt_tokens": 1185,
+        "hit_tokens": 1088,
+        "verified": true,
+        "cache_block_size_tokens": 1088
+      }
+    },
+    {
+      "run": "05 (final checkpoint)",
+      "checkpoint": "hybrid 14xW8 + 26xW4 (SignRound)",
+      "cards": 4,
+      "tensor_parallel_size": 2,
+      "pipeline_parallel_size": 2,
+      "expert_parallel": false,
+      "kv_cache_dtype": "auto",
+      "mtp_tokens": 0,
+      "prompts_passed": 0,
+      "prompts_total": 4,
+      "fallback_codes": [
+        "RUNTIME_OUTPUT_INSTABILITY"
+      ],
+      "temperature": 0.0,
+      "seed": 42,
+      "repeat_common_prefix_tokens": {
+        "ptbr": 41,
+        "python_code": 1,
+        "cjk": 2,
+        "thai": 14
+      },
+      "cjk_chars_in_non_cjk_answers": {
+        "ptbr": [],
+        "python_code": [],
+        "thai": []
+      },
+      "prefix_reuse": {
+        "prompt_tokens": 1185,
+        "hit_tokens": 1088,
+        "verified": true,
+        "cache_block_size_tokens": 1088
+      }
+    },
+    {
+      "run": "13 (final checkpoint)",
+      "checkpoint": "hybrid 14xW8 + 26xW4 (SignRound)",
+      "cards": 4,
+      "tensor_parallel_size": 2,
+      "pipeline_parallel_size": 2,
+      "expert_parallel": false,
+      "kv_cache_dtype": "fp8",
+      "mtp_tokens": 2,
+      "prompts_passed": 0,
+      "prompts_total": 4,
+      "fallback_codes": [
+        "RUNTIME_OUTPUT_INSTABILITY"
+      ],
+      "temperature": 0.0,
+      "seed": 42,
+      "repeat_common_prefix_tokens": {
+        "ptbr": 50,
+        "python_code": 1,
+        "cjk": 2,
+        "thai": 5
+      },
+      "cjk_chars_in_non_cjk_answers": {
+        "ptbr": [],
+        "python_code": [],
+        "thai": [
+          "推",
+          "理"
+        ]
+      },
+      "prefix_reuse": {
+        "prompt_tokens": 1185,
+        "hit_tokens": 0,
+        "verified": false,
+        "cache_block_size_tokens": 2176
+      }
+    },
+    {
+      "run": "01 (earlier RTN trial)",
+      "checkpoint": "RTN 12xW8 + 28xW4 (earlier trial)",
+      "cards": 2,
+      "tensor_parallel_size": 2,
+      "pipeline_parallel_size": 1,
+      "expert_parallel": false,
+      "kv_cache_dtype": "auto",
+      "mtp_tokens": 0,
+      "prompts_passed": 0,
+      "prompts_total": 4,
+      "fallback_codes": [
+        "RUNTIME_OUTPUT_INSTABILITY"
+      ],
+      "temperature": 0.0,
+      "seed": 42,
+      "repeat_common_prefix_tokens": {
+        "ptbr": 3,
+        "python_code": 88,
+        "cjk": 22,
+        "thai": 5
+      },
+      "cjk_chars_in_non_cjk_answers": {
+        "ptbr": [],
+        "python_code": [],
+        "thai": []
+      },
+      "prefix_reuse": {
+        "prompt_tokens": 1185,
+        "hit_tokens": 1088,
+        "verified": true,
+        "cache_block_size_tokens": 1088
+      }
+    },
+    {
+      "run": "06 (earlier RTN trial)",
+      "checkpoint": "RTN 12xW8 + 28xW4 (earlier trial)",
+      "cards": 4,
+      "tensor_parallel_size": 4,
+      "pipeline_parallel_size": 1,
+      "expert_parallel": false,
+      "kv_cache_dtype": "auto",
+      "mtp_tokens": 0,
+      "prompts_passed": 0,
+      "prompts_total": 4,
+      "fallback_codes": [
+        "RUNTIME_OUTPUT_INSTABILITY",
+        "TP_OUTPUT_MISMATCH"
+      ],
+      "temperature": 0.0,
+      "seed": 42,
+      "repeat_common_prefix_tokens": {
+        "ptbr": 43,
+        "python_code": 1,
+        "cjk": 4,
+        "thai": 5
+      },
+      "cjk_chars_in_non_cjk_answers": {
+        "ptbr": [],
+        "python_code": [],
+        "thai": [
+          "生"
+        ]
+      },
+      "prefix_reuse": {
+        "prompt_tokens": 1185,
+        "hit_tokens": 1152,
+        "verified": true,
+        "cache_block_size_tokens": 576
+      }
+    },
+    {
+      "run": "07 (earlier RTN trial)",
+      "checkpoint": "RTN 12xW8 + 28xW4 (earlier trial)",
+      "cards": 4,
+      "tensor_parallel_size": 4,
+      "pipeline_parallel_size": 1,
+      "expert_parallel": true,
+      "kv_cache_dtype": "auto",
+      "mtp_tokens": 0,
+      "prompts_passed": 0,
+      "prompts_total": 4,
+      "fallback_codes": [
+        "RUNTIME_OUTPUT_INSTABILITY",
+        "TP_OUTPUT_MISMATCH"
+      ],
+      "temperature": 0.0,
+      "seed": 42,
+      "repeat_common_prefix_tokens": {
+        "ptbr": 43,
+        "python_code": 1,
+        "cjk": 27,
+        "thai": 14
+      },
+      "cjk_chars_in_non_cjk_answers": {
+        "ptbr": [],
+        "python_code": [],
+        "thai": [
+          "生"
+        ]
+      },
+      "prefix_reuse": {
+        "prompt_tokens": 1185,
+        "hit_tokens": 1152,
+        "verified": true,
+        "cache_block_size_tokens": 576
+      }
+    },
+    {
+      "run": "09 (earlier RTN trial)",
+      "checkpoint": "RTN 12xW8 + 28xW4 (earlier trial)",
+      "cards": 4,
+      "tensor_parallel_size": 2,
+      "pipeline_parallel_size": 2,
+      "expert_parallel": false,
+      "kv_cache_dtype": "auto",
+      "mtp_tokens": 0,
+      "prompts_passed": 0,
+      "prompts_total": 4,
+      "fallback_codes": [
+        "RUNTIME_OUTPUT_INSTABILITY",
+        "TP_OUTPUT_MISMATCH"
+      ],
+      "temperature": 0.0,
+      "seed": 42,
+      "repeat_common_prefix_tokens": {
+        "ptbr": 3,
+        "python_code": 1,
+        "cjk": 35,
+        "thai": 53
+      },
+      "cjk_chars_in_non_cjk_answers": {
+        "ptbr": [],
+        "python_code": [],
+        "thai": []
+      },
+      "prefix_reuse": {
+        "prompt_tokens": 1185,
+        "hit_tokens": 1088,
+        "verified": true,
+        "cache_block_size_tokens": 1088
+      }
+    },
+    {
+      "run": "13 (earlier RTN trial)",
+      "checkpoint": "uniform W4A16 g32, RTN",
+      "cards": 2,
+      "tensor_parallel_size": 2,
+      "pipeline_parallel_size": 1,
+      "expert_parallel": false,
+      "kv_cache_dtype": "auto",
+      "mtp_tokens": 0,
+      "prompts_passed": 0,
+      "prompts_total": 4,
+      "fallback_codes": [
+        "RUNTIME_OUTPUT_INSTABILITY"
+      ],
+      "temperature": 0.0,
+      "seed": 42,
+      "repeat_common_prefix_tokens": {
+        "ptbr": 25,
+        "python_code": 1,
+        "cjk": 2,
+        "thai": 14
+      },
+      "cjk_chars_in_non_cjk_answers": {
+        "ptbr": [],
+        "python_code": [],
+        "thai": [
+          "生"
+        ]
+      },
+      "prefix_reuse": {
+        "prompt_tokens": 1185,
+        "hit_tokens": 1088,
+        "verified": true,
+        "cache_block_size_tokens": 1088
+      }
+    }
+  ],
+  "prefix_cache_block_size_by_speed_run": {
+    "01": {
+      "tensor_parallel_size": 2,
+      "pipeline_parallel_size": 1,
+      "kv_cache_dtype": "auto",
+      "mtp_tokens": 0,
+      "block_size_tokens": 1088
+    },
+    "02": {
+      "tensor_parallel_size": 2,
+      "pipeline_parallel_size": 1,
+      "kv_cache_dtype": "fp8",
+      "mtp_tokens": 0,
+      "block_size_tokens": 2112
+    },
+    "03": {
+      "tensor_parallel_size": 2,
+      "pipeline_parallel_size": 1,
+      "kv_cache_dtype": "auto",
+      "mtp_tokens": 2,
+      "block_size_tokens": 1088
+    },
+    "04": {
+      "tensor_parallel_size": 2,
+      "pipeline_parallel_size": 1,
+      "kv_cache_dtype": "auto",
+      "mtp_tokens": 0,
+      "block_size_tokens": 1088
+    },
+    "05": {
+      "tensor_parallel_size": 2,
+      "pipeline_parallel_size": 2,
+      "kv_cache_dtype": "auto",
+      "mtp_tokens": 0,
+      "block_size_tokens": 1088
+    },
+    "06": {
+      "tensor_parallel_size": 2,
+      "pipeline_parallel_size": 2,
+      "kv_cache_dtype": "auto",
+      "mtp_tokens": 2,
+      "block_size_tokens": 1088
+    },
+    "07": {
+      "tensor_parallel_size": 2,
+      "pipeline_parallel_size": 2,
+      "kv_cache_dtype": "fp8",
+      "mtp_tokens": 0,
+      "block_size_tokens": 2112
+    },
+    "08": {
+      "tensor_parallel_size": 2,
+      "pipeline_parallel_size": 2,
+      "kv_cache_dtype": "fp8",
+      "mtp_tokens": 2,
+      "block_size_tokens": 2176
+    },
+    "09": {
+      "tensor_parallel_size": 4,
+      "pipeline_parallel_size": 1,
+      "kv_cache_dtype": "auto",
+      "mtp_tokens": 0,
+      "block_size_tokens": 576
+    },
+    "10": {
+      "tensor_parallel_size": 2,
+      "pipeline_parallel_size": 1,
+      "kv_cache_dtype": "fp8",
+      "mtp_tokens": 0,
+      "block_size_tokens": 2112
+    },
+    "11": {
+      "tensor_parallel_size": 2,
+      "pipeline_parallel_size": 2,
+      "kv_cache_dtype": "fp8",
+      "mtp_tokens": 0,
+      "block_size_tokens": 2112
+    },
+    "12": {
+      "tensor_parallel_size": 2,
+      "pipeline_parallel_size": 2,
+      "kv_cache_dtype": "fp8",
+      "mtp_tokens": 0,
+      "block_size_tokens": 2112
+    },
+    "13": {
+      "tensor_parallel_size": 2,
+      "pipeline_parallel_size": 2,
+      "kv_cache_dtype": "fp8",
+      "mtp_tokens": 2,
+      "block_size_tokens": 2176
+    }
+  }
+}

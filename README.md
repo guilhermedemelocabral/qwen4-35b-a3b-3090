@@ -36,7 +36,7 @@ All 13 speed runs use one checkpoint, a hybrid quant of the routed experts only:
 - everything else in BF16: attention and its sparse indexer, the Gated DeltaNet layers, shared experts, routers, hyper-connections, embeddings, `lm_head`, vision tower, MTP head;
 - rounding tuned with SignRound (AutoRound-style), 250 iterations, 256 × 4096 calibration tokens.
 
-It is 48.3 GiB on disk and loads at 14.34 GiB per card in TP2, or 7.17 to 7.30 GiB per card in TP2×PP2. The recipe is in [`recipe/recipe-c1-final.json`](recipe/recipe-c1-final.json). **The weights are not published.** The official FP8 checkpoint was not run through the speed matrix, so there is no serving number for it here. It was loaded for the KL runs, which gives one like-for-like memory figure (TP4, `--gpu-memory-utilization 0.92`, BF16 KV, 36,864-token context): 9.88 GiB per card and an 870,310-token pool for the official FP8, 7.64 GiB and 1,061,576 for the hybrid, 6.48 GiB and 1,164,154 for uniform RTN, 17.25 GiB and 185,388 for BF16.
+It is 48.3 GiB on disk and loads at 14.34 GiB per card in TP2, or 7.17 to 7.30 GiB per card in TP2×PP2. The recipe is in [`recipe/recipe-c1-final.json`](recipe/recipe-c1-final.json). **The weights are not published.** The official FP8 checkpoint was not run through the speed matrix, so there is no serving number for it here. It was loaded for the KL runs, which gives one like-for-like memory figure (TP4, `--gpu-memory-utilization 0.92`, BF16 KV, 36,864-token context): 9.88 GiB per card and an 870,310-token pool for the official FP8, 7.64 GiB and 1,061,576 for the hybrid, 6.48 GiB and 1,164,154 for uniform RTN, 17.25 GiB and 185,388 for BF16 ([`results/kl-boot-memory.json`](results/kl-boot-memory.json)).
 
 ## Speed and KV pool
 
@@ -99,7 +99,7 @@ How to read it:
 - **That a 1M-token prompt works.** The pool sizes come from the server log. The longest prompt actually sent was 161K tokens on four cards and 81K on two.
 - **Quality of the patched FP8-KV path.** The "FP8 KV" KL row was measured on the stock path, before the patch existed.
 - **Task quality.** No benchmark, tool-use battery or long-context recall test was run.
-- **A clean correctness gate.** A four-prompt gate ran in three configurations (01, 05, 13):
+- **A clean correctness gate.** A four-prompt gate ran in three configurations (01, 05, 13); per-run detail in [`results/gate-runs.json`](results/gate-runs.json):
   - In all three, repeating a request at temperature 0 did not always reproduce the same tokens, consistent with the BF16 noise floor above.
   - Two of the three produced a Thai answer containing Chinese characters (01 and 13; 05 did not). The same gate on two RTN checkpoints, in an earlier trial, showed it in three of five runs. With outputs that are not repeatable and no gate run on BF16, this cannot be pinned on a checkpoint or on the patch.
   - In run 13 (patched FP8 KV + MTP=2) the prefix-cache counters stayed at zero on a repeated prompt. That is the test, not the patch: the gate prompt has 1,185 tokens and the prefix-cache block is 2,112 tokens with FP8 KV (2,176 with MTP), against 1,088 with BF16 KV and 576 in TP4. Prefix reuse is therefore verified only with BF16 KV (runs 01 and 05).
@@ -193,6 +193,8 @@ What stands out:
 ```
 results/perf-summary-sanitized.json       the 13 speed runs
 results/kl-summary-all-slices.json        KL, top-1 and ΔNLL per candidate, slice and domain
+results/kl-boot-memory.json               weights per card and KV pool of each checkpoint as loaded for the KL runs
+results/gate-runs.json                    the four-prompt gate in every run it ran, and the prefix-cache block size per speed run
 results/phase0-layer-sensitivity.json     per-layer 4-bit vs 8-bit proxy error and expert hit counts
 results/autoround-ablation-3-layers.json  iterations × learning rate on three layers, each in isolation
 results/autoround-layer-gain.csv          per-layer loss, RTN vs tuned, in the real 40-layer run
@@ -201,6 +203,11 @@ patches/sm86-fused-fp8-kv.patch           the opt-in FP8-KV patch against vLLM 9
 ```
 
 The `phase0_evidence` and `ablation_evidence` paths inside the recipe are the two `results/` files above.
+
+## Changelog
+
+- **2026-12-06, later the same day.** Re-checked every claim against the raw files. Corrected the reading of run 06's missed needle (a refusal), of the zero prefix-cache hits in run 13 (prompt shorter than one cache block) and of the Thai answers with Chinese characters; added the memory and pool of the official FP8 as loaded for the KL runs, a boot-to-boot noise bound for the KL table, and two evidence files. No number in the tables changed.
+- **2026-12-06.** First version.
 
 ## License
 

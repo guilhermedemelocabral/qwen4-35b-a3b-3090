@@ -1,0 +1,63 @@
+{
+  "description": "Weights per card and KV pool of each checkpoint as loaded for the KL runs (lines 'Model loading took', 'Available KV cache memory' and 'GPU KV cache size' of the vLLM boot log).",
+  "conditions": {
+    "tensor_parallel_size": 4,
+    "pipeline_parallel_size": 1,
+    "gpu_memory_utilization": 0.92,
+    "max_model_len": 36864,
+    "max_num_batched_tokens": 4096,
+    "enforce_eager": true,
+    "kv_cache_dtype": "auto (BF16) unless the row says FP8",
+    "ngram_table": "pinned host RAM",
+    "vision_tower": "loaded",
+    "vllm": "0.35.0rc1.dev267+g937ab3837"
+  },
+  "note": "Not a serving configuration: one boot per checkpoint, taken as a by-product of the KL runs.",
+  "rows": [
+    {
+      "candidate": "BF16 (Qwen/Qwen4-35B-A3B)",
+      "model_loading_gib_per_card": [
+        17.25
+      ],
+      "cards": 4,
+      "kv_pool_tokens": 185388,
+      "kv_cache_available_gib_per_card": 2.73
+    },
+    {
+      "candidate": "official FP8 (Qwen/Qwen4-35B-A3B-FP8)",
+      "model_loading_gib_per_card": [
+        9.88
+      ],
+      "cards": 4,
+      "kv_pool_tokens": 870310,
+      "kv_cache_available_gib_per_card": 10.19
+    },
+    {
+      "candidate": "uniform W4A16 g32, RTN",
+      "model_loading_gib_per_card": [
+        6.48
+      ],
+      "cards": 4,
+      "kv_pool_tokens": 1164154,
+      "kv_cache_available_gib_per_card": 13.4
+    },
+    {
+      "candidate": "hybrid 14xW8 + 26xW4, BF16 KV",
+      "model_loading_gib_per_card": [
+        7.64
+      ],
+      "cards": 4,
+      "kv_pool_tokens": 1061576,
+      "kv_cache_available_gib_per_card": 12.29
+    },
+    {
+      "candidate": "hybrid 14xW8 + 26xW4, FP8 KV (stock path)",
+      "model_loading_gib_per_card": [
+        7.64
+      ],
+      "cards": 4,
+      "kv_pool_tokens": 1877228,
+      "kv_cache_available_gib_per_card": 12.29
+    }
+  ]
+}
