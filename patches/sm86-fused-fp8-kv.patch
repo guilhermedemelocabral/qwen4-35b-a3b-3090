@@ -1,0 +1,170 @@
+--- a/vllm/models/qwen4_exp/nvidia/qsa.py
++++ b/vllm/models/qwen4_exp/nvidia/qsa.py
+@@ -883,9 +883,17 @@
+             prefix=f"{prefix}.indexer",
+         )
+         self.block_topk = self.indexer.token_topk // self.indexer.compress_ratio
+-        # An FP8 cache takes FP8 Q with unit scale; BF16 and NVFP4 keep BF16 Q.
++        import os
++
++        sm86_fused_fp8 = (
++            os.environ.get("VLLM_QWEN4_SM86_FUSED_FP8_KV", "0") == "1"
++            and not current_platform.has_device_capability(89)
++        )
++        # An FP8 cache takes FP8 Q with unit scale on sm_89+ (and stock sm_<89);
++        # with opt-in VLLM_QWEN4_SM86_FUSED_FP8_KV=1 on sm_<89, keep Q in native FP16
++        # to avoid quantizing+PTX-dequantizing Q and re-enable fused qsa_prepare.
+         self.q_dtype = (
+-            torch.float8_e4m3fn
++            (torch.float16 if sm86_fused_fp8 else torch.float8_e4m3fn)
+             if self.kv_cache_dtype in ("fp8", "fp8_e4m3")
+             else torch.bfloat16
+         )
+@@ -904,13 +912,15 @@
+         # One launch does the indexer prepare, the main QK-norm/RoPE/gate and
+         # the main K/V cache write (see QSAIndexer.forward); otherwise all of
+         # them take the separate kernels. The fused writer receives an fp8
+-        # pointer, which Triton cannot lower below sm_89.
++        # pointer on sm_89+ or raw uint8 with software e4m3 packing when
++        # VLLM_QWEN4_SM86_FUSED_FP8_KV=1 is enabled on sm_<89.
+         self.use_fused_qsa_prepare = (
+             self.use_fused_qk_norm_rope_gate
+             and self.indexer.use_fused_pre_indexer
+             and (
+                 self.kv_cache_torch_dtype != torch.uint8
+                 or current_platform.has_device_capability(89)
++                or sm86_fused_fp8
+             )
+         )
+         # Without a quant config here (BF16, or ModelOpt FP4, which keeps
+--- a/vllm/models/qwen4_exp/nvidia/qsa_indexer.py
++++ b/vllm/models/qwen4_exp/nvidia/qsa_indexer.py
+@@ -300,7 +300,7 @@
+                 dtype=self.indexer_dtype,
+             )
+             main_kv_cache = main_kv_cache.transpose(1, 2)
+-            if attn.kv_cache_dtype in ("fp8", "fp8_e4m3"):
++            if attn.kv_cache_dtype in ("fp8", "fp8_e4m3") and current_platform.has_device_capability(89):
+                 main_kv_cache = main_kv_cache.view(torch.float8_e4m3fn)
+             main_outputs = qsa_prepare(
+                 projected_q,
+--- a/vllm/models/qwen4_exp/nvidia/ops/qsa.py
++++ b/vllm/models/qwen4_exp/nvidia/ops/qsa.py
+@@ -702,8 +702,15 @@
+         BLOCK_N, target_splits, num_warps = 64, 1, 2
+     if is_fp8 and _is_sm80():
+         # Wider tiles measured faster for the byte-decode path on A100;
+-        # unmeasured on sm_86, which keeps the table's tiles.
++        # unmeasured on sm_86, which keeps the table's tiles unless overridden.
+         BLOCK_N, num_warps = 128, 4
++    elif is_fp8 and current_platform.get_device_capability() == (8, 6):
++        import os
++
++        tile_spec = os.environ.get("VLLM_QWEN4_SM86_FP8_TILE", "").strip()
++        if tile_spec and "," in tile_spec:
++            bn_s, nw_s = tile_spec.split(",", 1)
++            BLOCK_N, num_warps = int(bn_s), int(nw_s)
+     num_tiles = triton.cdiv(num_columns, BLOCK_N)
+     # Never more splits than tiles, never empty.
+     num_splits = min(target_splits, num_tiles)
+@@ -780,13 +787,19 @@
+         softmax_scale = (head_dim**-0.5) * float(k_scale)
+         output_scale = float(v_scale)
+         if k_cache.dtype == torch.uint8:
+-            # Below sm_89 Triton lacks fp8e4nv pointers, so Q goes as raw bytes
+-            # too. _maybe_dequant yields x * 2^-8 for Q, K and V: fold 2^16
+-            # into the scores and 2^8 into the output.
+-            assert q.dtype == torch.float8_e4m3fn
+-            q = q.view(torch.uint8)
+-            softmax_scale *= 256.0 * 256.0
+-            output_scale *= 256.0
++            if q.dtype == torch.float16:
++                # Opt-in sm_<89 fast path: Q stays native FP16 (no FP8 quant or
++                # PTX dequant), while K and V byte-decode to fp16 * 2^-8.
++                softmax_scale *= 256.0
++                output_scale *= 256.0
++            else:
++                # Below sm_89 Triton lacks fp8e4nv pointers, so Q goes as raw bytes
++                # too. _maybe_dequant yields x * 2^-8 for Q, K and V: fold 2^16
++                # into the scores and 2^8 into the output.
++                assert q.dtype == torch.float8_e4m3fn
++                q = q.view(torch.uint8)
++                softmax_scale *= 256.0 * 256.0
++                output_scale *= 256.0
+         else:
+             assert k_cache.dtype == torch.float8_e4m3fn
+             assert q.dtype == torch.float8_e4m3fn
+@@ -1027,8 +1040,15 @@
+     # bounds, so do_not_specialize lets warmup cover their different values.
+     num_rows = 16
+     num_requests = 16
++    import os
++
++    sm86_fused_fp8 = (
++        is_fp8
++        and not current_platform.has_device_capability(89)
++        and os.environ.get("VLLM_QWEN4_SM86_FUSED_FP8_KV", "0") == "1"
++    )
+     q_ptr = TritonWarmupTensor(
+-        cache_dtype if is_fp8 else torch.bfloat16,
++        torch.float16 if sm86_fused_fp8 else (cache_dtype if is_fp8 else torch.bfloat16),
+         shape=(num_rows, num_query_heads, head_dim),
+     )
+     k_cache_ptr = TritonWarmupTensor(
+--- a/vllm/models/qwen4_exp/nvidia/ops/qsa_prepare.py
++++ b/vllm/models/qwen4_exp/nvidia/ops/qsa_prepare.py
+@@ -86,12 +86,40 @@
+ 
+ 
+ @triton.jit
++def _fp32_to_e4m3fn_u8(x):
++    """Exact IEEE round-to-nearest-even FP32 -> E4M3FN (uint8) bit-packing for sm_<89."""
++    u_raw = x.to(tl.int32, bitcast=True)
++    sign_byte = (u_raw >> 24) & 0x80
++    abs_x = tl.abs(x)
++    is_nan = x != x
++    abs_clamped = tl.minimum(abs_x, 448.0)
++    u = abs_clamped.to(tl.int32, bitcast=True)
++
++    # Normal range (abs_x >= 2^-6 = 0.015625, u >= 0x3C800000)
++    shifted = u - 0x3C000000
++    lsb = (shifted >> 20) & 1
++    norm_u8 = tl.minimum((shifted + 0x7FFFF + lsb) >> 20, 0x7E)
++
++    # Subnormal range (abs_x < 2^-6): IEEE magic 2^23 forces hardware RNE rounding
++    sub_f = abs_clamped * 512.0 + 8388608.0
++    sub_u8 = sub_f.to(tl.int32, bitcast=True) - 0x4B000000
++
++    mag = tl.where(u >= 0x3C800000, norm_u8, sub_u8)
++    mag = tl.where(is_nan, 0x7F, mag)
++    return (sign_byte | mag).to(tl.uint8)
++
++
++@triton.jit
+ def _to_dst_dtype(x, dst, scale):
+-    """Round to BF16 like the unfused path, then scale for an FP8 destination."""
++    """Round to BF16 like the unfused path, then scale for an FP8 (or sm_<89 uint8) destination."""
+     out_ty = dst.dtype.element_ty
+     x = x.to(tl.bfloat16)
+     if out_ty == tl.float8e4nv:
+         x = x.to(tl.float32) / scale
++        return x.to(out_ty)
++    if out_ty == tl.uint8:
++        x = x.to(tl.float32) / scale
++        return _fp32_to_e4m3fn_u8(x)
+     return x.to(out_ty)
+ 
+ 
+@@ -575,7 +603,11 @@
+     num_main_kv_heads = main_kv_cache.shape[2]
+     num_main_q_heads = main_qkv.shape[1] // (2 * main_head_dim) - num_main_kv_heads
+     main_gate_out = main_qkv.new_empty(num_tokens, num_main_q_heads, main_head_dim)
+-    main_q_dtype = torch.bfloat16 if main_nvfp4 else main_kv_cache.dtype
++    main_q_dtype = (
++        torch.bfloat16
++        if main_nvfp4
++        else (torch.float16 if main_kv_cache.dtype == torch.uint8 else main_kv_cache.dtype)
++    )
+     main_q_out = torch.empty_like(main_gate_out, dtype=main_q_dtype)
+     if num_tokens == 0:
+         return main_q_out, main_gate_out

@@ -1,0 +1,126 @@
+{
+  "groups": [
+    {
+      "name": "group_int8",
+      "targets": [
+        "re:.*layers\\.(0|12|13|14|17|18|20|21|22|23|24|26|36|39)\\.mlp\\.experts\\.\\d+\\.(gate_proj|up_proj|down_proj)$"
+      ],
+      "num_bits": 8,
+      "group_size": null,
+      "strategy": "channel",
+      "symmetric": true,
+      "weight_type": "int",
+      "dynamic": false,
+      "format": "pack-quantized",
+      "actorder": null,
+      "observer": null,
+      "observer_kwargs": {},
+      "input_activations": null,
+      "output_activations": null
+    },
+    {
+      "name": "group_int4",
+      "targets": [
+        "re:.*layers\\.(1|2|3|4|5|6|7|8|9|10|11|15|16|19|25|27|28|29|30|31|32|33|34|35|37|38)\\.mlp\\.experts\\.\\d+\\.(gate_proj|up_proj|down_proj)$"
+      ],
+      "num_bits": 4,
+      "group_size": 32,
+      "strategy": "group",
+      "symmetric": true,
+      "weight_type": "int",
+      "dynamic": false,
+      "format": "pack-quantized",
+      "actorder": null,
+      "observer": null,
+      "observer_kwargs": {},
+      "input_activations": null,
+      "output_activations": null
+    }
+  ],
+  "ignore": [
+    "lm_head",
+    "re:.*embed_tokens.*",
+    "re:.*visual.*",
+    "re:.*mtp.*",
+    "re:.*layers\\.40\\..*",
+    "re:.*self_attn.*",
+    "re:.*linear_attn.*",
+    "re:.*shared_expert.*",
+    "re:.*mlp\\.gate$",
+    "re:.*hyper_connection.*",
+    "re:.*\\.ple\\..*"
+  ],
+  "format": "pack-quantized",
+  "quant_method": "compressed-tensors",
+  "quantization_status": "compressed",
+  "kv_cache_scheme": null,
+  "global_compression_ratio": null,
+  "ple_embedding_dtype": "float8_e4m3fn",
+  "signround": {
+    "iters": 250,
+    "lr": null,
+    "minmax_lr": null,
+    "lr_schedule": "cosine",
+    "enable_minmax_tuning": true,
+    "batch_size": 1,
+    "grad_accum_steps": 8,
+    "min_expert_hits": 64,
+    "seed": 42,
+    "calib_samples": 256,
+    "calib_seqlen": 4096
+  },
+  "provenance": {
+    "selection_method": "phase0_top14_by_w4_minus_w8_rel_delta_clearing_1m_native_on_2x3090_fp8kv",
+    "w8_layers_pp0": [
+      0,
+      12,
+      13,
+      14,
+      17,
+      18
+    ],
+    "w8_layers_pp1": [
+      20,
+      21,
+      22,
+      23,
+      24,
+      26,
+      36,
+      39
+    ],
+    "w4_layers": [
+      1,
+      2,
+      3,
+      4,
+      5,
+      6,
+      7,
+      8,
+      9,
+      10,
+      11,
+      15,
+      16,
+      19,
+      25,
+      27,
+      28,
+      29,
+      30,
+      31,
+      32,
+      33,
+      34,
+      35,
+      37,
+      38
+    ],
+    "phase0_rel_err_capture_pct": 54.5,
+    "phase0_mse_capture_pct": 67.3,
+    "probe18_fp8_kv_density_tok_per_gib": 180482,
+    "ablation_evidence": "resultados/R1-bench/18-ablation-report.json",
+    "phase0_evidence": "resultados/R1-bench/17-phase0-report.json"
+  }
+}
