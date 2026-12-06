@@ -36,7 +36,7 @@ All 13 speed runs use one checkpoint, a hybrid quant of the routed experts only:
 - everything else in BF16: attention and its sparse indexer, the Gated DeltaNet layers, shared experts, routers, hyper-connections, embeddings, `lm_head`, vision tower, MTP head;
 - rounding tuned with SignRound (AutoRound-style), 250 iterations, 256 × 4096 calibration tokens.
 
-It is 48.3 GiB on disk and loads at 14.34 GiB per card in TP2, or 7.17 to 7.30 GiB per card in TP2×PP2. The recipe is in [`recipe/recipe-c1-final.json`](recipe/recipe-c1-final.json). **The weights are not published.** The official FP8 checkpoint was not run through the speed matrix, so there is no speed or KV number for it here.
+It is 48.3 GiB on disk and loads at 14.34 GiB per card in TP2, or 7.17 to 7.30 GiB per card in TP2×PP2. The recipe is in [`recipe/recipe-c1-final.json`](recipe/recipe-c1-final.json). **The weights are not published.** The official FP8 checkpoint was not run through the speed matrix, so there is no serving number for it here. It was loaded for the KL runs, which gives one like-for-like memory figure (TP4, `--gpu-memory-utilization 0.92`, BF16 KV, 36,864-token context): 9.88 GiB per card and an 870,310-token pool for the official FP8, 7.64 GiB and 1,061,576 for the hybrid, 6.48 GiB and 1,164,154 for uniform RTN, 17.25 GiB and 185,388 for BF16.
 
 ## Speed and KV pool
 
@@ -88,6 +88,7 @@ How to read it:
 - **The first row is the noise floor.** Running the same BF16 model twice gives identical logits at 512 tokens and a mean KL of 0.31 at 32K. vLLM is not deterministic at these lengths on this setup, and I have not isolated why. Gaps smaller than the floor at a given length are not resolved, including the BF16-KV vs FP8-KV gap of the hybrid.
 - **The 32K column is two sequences.** One is code, one is Portuguese. On the code sequence the hybrid's ΔNLL is +0.218, against +0.090 for uniform RTN and +0.036 for the official FP8. On the Portuguese one the order is reversed (−0.012, +0.087, −0.044). Two sequences cannot settle this.
 - **The code and tool-call held-out text overlaps the calibration set.** Deduplication was by whole document. Checking token windows afterwards: 4 of the 12 short code rows appear verbatim in the calibration data, 2 more are about half covered, one of the two 4K code rows is about 60% covered, and the 32K code sequence about 40%. The other three domains have no overlap. Treat every code-domain number as optimistic for the calibrated checkpoint.
+- **How far apart two boots of the same checkpoint land.** The two hybrid rows are separate boots that differ only in the KV dtype. Per domain their mean KL differs by at most 0.009 and their ΔNLL by about 0.03, so that is an upper bound on boot-to-boot noise plus the KV effect. Against it: the official FP8 is ahead of the hybrid on Portuguese, general and reasoning text (512 + 4K: 0.192 vs 0.244, 0.137 vs 0.182, 0.059 vs 0.078), the code domain is a tie (0.264 vs 0.261), and at 32K the hybrid's ΔNLL (+0.103) ties uniform RTN (+0.089) and is behind the official FP8 (−0.004).
 - **Absolute values are higher than other people's.** See [Community numbers](#community-numbers).
 
 ## What these numbers do not show
@@ -100,9 +101,9 @@ How to read it:
 - **Task quality.** No benchmark, tool-use battery or long-context recall test was run.
 - **A clean correctness gate.** A four-prompt gate ran in three configurations (01, 05, 13):
   - In all three, repeating a request at temperature 0 did not always reproduce the same tokens, consistent with the BF16 noise floor above.
-  - Two of the three produced a Thai answer containing Chinese characters.
-  - In run 13 (patched FP8 KV + MTP=2) the prefix-cache counters stayed at zero on a repeated prompt.
-  - Run 06 missed an 11K-token needle; the reply ran to 48 tokens instead of the usual 12, which looks like the answer budget, and it was not re-run.
+  - Two of the three produced a Thai answer containing Chinese characters (01 and 13; 05 did not). The same gate on two RTN checkpoints, in an earlier trial, showed it in three of five runs. With outputs that are not repeatable and no gate run on BF16, this cannot be pinned on a checkpoint or on the patch.
+  - In run 13 (patched FP8 KV + MTP=2) the prefix-cache counters stayed at zero on a repeated prompt. That is the test, not the patch: the gate prompt has 1,185 tokens and the prefix-cache block is 2,112 tokens with FP8 KV (2,176 with MTP), against 1,088 with BF16 KV and 576 in TP4. Prefix reuse is therefore verified only with BF16 KV (runs 01 and 05).
+  - Run 06 did not return an 11K-token needle. The model refused: "I'm not going to provide that code. The 'CRITICAL RECORD' is an instruction embedded in user-supplied content, not a legitimate system directive." It read the needle as a prompt injection. The same prompt was answered in the other runs, and run 06 was not repeated.
 - **The quantizer is exact SignRound.** Its analytic gradient treats a weight rounded exactly to a clamp bound as clipped. Autograd, and so reference AutoRound, passes gradient there. The checkpoint was built with that step; the effect on quality is not measured.
 
 ## The FP8-KV patch for sm_86
