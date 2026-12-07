@@ -1,0 +1,638 @@
+{
+ "description": "Task batteries, hybrid vs official FP8 with identical flags, 2026-12-07: four cards TP2xPP2, FP8 KV patched, MTP=2, utilization 0.95, 16 sequences, 1,048,576-token context. One server per side; every series ran once per side with the same prompts, salts and seeds. The servers do not repeat output between boots, so one-item differences are not resolved.",
+ "kv_pool_tokens": {
+  "hybrid": 3691904,
+  "official FP8": 3185336
+ },
+ "series": {
+  "vision": "smoke test: describe a picture of two shapes and a caption, 3 runs",
+  "reasoning": "21 verifiable arithmetic/logic tasks in Portuguese x 3 samples; temperature 1.0, top_p 0.95, top_k 20, thinking at the server default, max_tokens 131072. A small smoke test of reasoning, not a benchmark.",
+  "long_eval": "exact copy of a block of records from 8K-34K-token prompts (10) and a needle in 30K-150K-token prompts (10)",
+  "retr*": "synthetic record documents (84K, 137K, 171K, 219K tokens); one question per session asking the 5-digit code of one record; greedy, thinking off",
+  "retrq": "8 documents of ~88K tokens, 30 questions each, 6 at a time; the first question per document is cold, the rest may reuse the prefix cache; greedy, thinking off",
+  "real_tasks": "seven generation tasks (Python module, JS module, SQL, four single-page HTML apps) graded by automatic checks, including a headless browser; reasoning_effort high, temperature 1.0, top_p 0.95, one generation per task"
+ },
+ "sides": {
+  "hybrid": {
+   "reasoning": {
+    "samples_total": 63,
+    "correct": 60,
+    "errors": 0,
+    "truncated": 0,
+    "lenient_only": 2,
+    "reasoning_tokens_median": 491,
+    "reasoning_tokens_mean": 1296.079365079365
+   },
+   "reasoning_by_task_correct_of_3": {
+    "juros_compostos": 3,
+    "permutacao_restrita": 3,
+    "idades": 3,
+    "saida_de_codigo": 3,
+    "dia_da_semana": 3,
+    "logica_profissoes": 3,
+    "multiplicacao_longa": 3,
+    "contar_letras": 3,
+    "probabilidade": 3,
+    "custo_combustivel": 3,
+    "prazo_dias_uteis": 2,
+    "sequencia": 3,
+    "hard_expressao": 3,
+    "hard_potencia_modular": 2,
+    "hard_primos": 3,
+    "hard_caminhos": 2,
+    "hard_inversoes": 3,
+    "hard_sextas_13": 3,
+    "hard_mochila": 3,
+    "hard_collatz": 3,
+    "hard_base7": 3
+   },
+   "long_eval": {
+    "chars_per_token": 4.245,
+    "copy_exact": 10,
+    "copy_n": 10,
+    "copy_mean_similarity": 1.0,
+    "needle_correct": 10,
+    "needle_n": 10,
+    "errors": 0
+   },
+   "long_eval_rows": [
+    {
+     "kind": "copy",
+     "prompt_tokens": 8854,
+     "depth": 0.15,
+     "exact": true,
+     "similarity": 1.0,
+     "correct": null
+    },
+    {
+     "kind": "copy",
+     "prompt_tokens": 11753,
+     "depth": 0.5,
+     "exact": true,
+     "similarity": 1.0,
+     "correct": null
+    },
+    {
+     "kind": "copy",
+     "prompt_tokens": 14310,
+     "depth": 0.85,
+     "exact": true,
+     "similarity": 1.0,
+     "correct": null
+    },
+    {
+     "kind": "copy",
+     "prompt_tokens": 17177,
+     "depth": 0.15,
+     "exact": true,
+     "similarity": 1.0,
+     "correct": null
+    },
+    {
+     "kind": "copy",
+     "prompt_tokens": 20186,
+     "depth": 0.5,
+     "exact": true,
+     "similarity": 1.0,
+     "correct": null
+    },
+    {
+     "kind": "copy",
+     "prompt_tokens": 22779,
+     "depth": 0.85,
+     "exact": true,
+     "similarity": 1.0,
+     "correct": null
+    },
+    {
+     "kind": "copy",
+     "prompt_tokens": 25849,
+     "depth": 0.15,
+     "exact": true,
+     "similarity": 1.0,
+     "correct": null
+    },
+    {
+     "kind": "copy",
+     "prompt_tokens": 28578,
+     "depth": 0.5,
+     "exact": true,
+     "similarity": 1.0,
+     "correct": null
+    },
+    {
+     "kind": "copy",
+     "prompt_tokens": 31173,
+     "depth": 0.85,
+     "exact": true,
+     "similarity": 1.0,
+     "correct": null
+    },
+    {
+     "kind": "copy",
+     "prompt_tokens": 34335,
+     "depth": 0.15,
+     "exact": true,
+     "similarity": 1.0,
+     "correct": null
+    },
+    {
+     "kind": "needle",
+     "prompt_tokens": 30067,
+     "depth": 0.1,
+     "exact": null,
+     "similarity": null,
+     "correct": true
+    },
+    {
+     "kind": "needle",
+     "prompt_tokens": 42870,
+     "depth": 0.3,
+     "exact": null,
+     "similarity": null,
+     "correct": true
+    },
+    {
+     "kind": "needle",
+     "prompt_tokens": 56535,
+     "depth": 0.5,
+     "exact": null,
+     "similarity": null,
+     "correct": true
+    },
+    {
+     "kind": "needle",
+     "prompt_tokens": 69537,
+     "depth": 0.7,
+     "exact": null,
+     "similarity": null,
+     "correct": true
+    },
+    {
+     "kind": "needle",
+     "prompt_tokens": 82796,
+     "depth": 0.9,
+     "exact": null,
+     "similarity": null,
+     "correct": true
+    },
+    {
+     "kind": "needle",
+     "prompt_tokens": 96041,
+     "depth": 0.1,
+     "exact": null,
+     "similarity": null,
+     "correct": true
+    },
+    {
+     "kind": "needle",
+     "prompt_tokens": 109141,
+     "depth": 0.3,
+     "exact": null,
+     "similarity": null,
+     "correct": true
+    },
+    {
+     "kind": "needle",
+     "prompt_tokens": 122796,
+     "depth": 0.5,
+     "exact": null,
+     "similarity": null,
+     "correct": true
+    },
+    {
+     "kind": "needle",
+     "prompt_tokens": 136211,
+     "depth": 0.7,
+     "exact": null,
+     "similarity": null,
+     "correct": true
+    },
+    {
+     "kind": "needle",
+     "prompt_tokens": 149228,
+     "depth": 0.9,
+     "exact": null,
+     "similarity": null,
+     "correct": true
+    }
+   ],
+   "retr": {
+    "prompt_tokens_first": 84225,
+    "lines": 3600,
+    "all": {
+     "n": 12,
+     "correct": 12,
+     "wrong": 0,
+     "errors": 0
+    }
+   },
+   "retr2": {
+    "prompt_tokens_first": 136575,
+    "lines": 5600,
+    "all": {
+     "n": 10,
+     "correct": 7,
+     "wrong": 3,
+     "errors": 0
+    },
+    "wrong": [
+     {
+      "session": 0,
+      "expected": "73653",
+      "got": "81572"
+     },
+     {
+      "session": 2,
+      "expected": "45508",
+      "got": "37589"
+     },
+     {
+      "session": 3,
+      "expected": "12783",
+      "got": "20702"
+     }
+    ]
+   },
+   "retr4": {
+    "prompt_tokens_first": 170700,
+    "lines": 7000,
+    "all": {
+     "n": 12,
+     "correct": 9,
+     "wrong": 3,
+     "errors": 0
+    },
+    "wrong": [
+     {
+      "session": 0,
+      "expected": "73653",
+      "got": "81572"
+     },
+     {
+      "session": 1,
+      "expected": "60012",
+      "got": "60020"
+     },
+     {
+      "session": 2,
+      "expected": "45508",
+      "got": "37589"
+     }
+    ]
+   },
+   "retr5": {
+    "prompt_tokens_first": 219450,
+    "lines": 9000,
+    "all": {
+     "n": 12,
+     "correct": 12,
+     "wrong": 0,
+     "errors": 0
+    }
+   },
+   "retrq": {
+    "prompt_tokens_first": 87825,
+    "lines": 3600,
+    "all": {
+     "n": 240,
+     "correct": 236,
+     "wrong": 4,
+     "errors": 0
+    },
+    "cold": {
+     "n": 8,
+     "correct": 8,
+     "wrong": 0,
+     "errors": 0
+    },
+    "resumed": {
+     "n": 232,
+     "correct": 228,
+     "wrong": 4,
+     "errors": 0
+    }
+   },
+   "real_tasks": {
+    "agenda": "13/13",
+    "moeda": "35/35",
+    "sql": "12/12",
+    "landing": "11/11",
+    "kanban": "11/11",
+    "snake": "11/11",
+    "dashboard": "10/10"
+   },
+   "real_tasks_failed_checks": {},
+   "vision_smoke_runs_ok": 3
+  },
+  "official FP8": {
+   "reasoning": {
+    "samples_total": 63,
+    "correct": 60,
+    "errors": 0,
+    "truncated": 0,
+    "lenient_only": 0,
+    "reasoning_tokens_median": 490,
+    "reasoning_tokens_mean": 2147.15873015873
+   },
+   "reasoning_by_task_correct_of_3": {
+    "juros_compostos": 3,
+    "permutacao_restrita": 3,
+    "idades": 3,
+    "saida_de_codigo": 2,
+    "dia_da_semana": 3,
+    "logica_profissoes": 3,
+    "multiplicacao_longa": 3,
+    "contar_letras": 3,
+    "probabilidade": 3,
+    "custo_combustivel": 3,
+    "prazo_dias_uteis": 3,
+    "sequencia": 3,
+    "hard_expressao": 3,
+    "hard_potencia_modular": 3,
+    "hard_primos": 3,
+    "hard_caminhos": 3,
+    "hard_inversoes": 3,
+    "hard_sextas_13": 2,
+    "hard_mochila": 2,
+    "hard_collatz": 3,
+    "hard_base7": 3
+   },
+   "long_eval": {
+    "chars_per_token": 4.245,
+    "copy_exact": 10,
+    "copy_n": 10,
+    "copy_mean_similarity": 1.0,
+    "needle_correct": 10,
+    "needle_n": 10,
+    "errors": 0
+   },
+   "long_eval_rows": [
+    {
+     "kind": "copy",
+     "prompt_tokens": 8854,
+     "depth": 0.15,
+     "exact": true,
+     "similarity": 1.0,
+     "correct": null
+    },
+    {
+     "kind": "copy",
+     "prompt_tokens": 11753,
+     "depth": 0.5,
+     "exact": true,
+     "similarity": 1.0,
+     "correct": null
+    },
+    {
+     "kind": "copy",
+     "prompt_tokens": 14310,
+     "depth": 0.85,
+     "exact": true,
+     "similarity": 1.0,
+     "correct": null
+    },
+    {
+     "kind": "copy",
+     "prompt_tokens": 17177,
+     "depth": 0.15,
+     "exact": true,
+     "similarity": 1.0,
+     "correct": null
+    },
+    {
+     "kind": "copy",
+     "prompt_tokens": 20186,
+     "depth": 0.5,
+     "exact": true,
+     "similarity": 1.0,
+     "correct": null
+    },
+    {
+     "kind": "copy",
+     "prompt_tokens": 22779,
+     "depth": 0.85,
+     "exact": true,
+     "similarity": 1.0,
+     "correct": null
+    },
+    {
+     "kind": "copy",
+     "prompt_tokens": 25849,
+     "depth": 0.15,
+     "exact": true,
+     "similarity": 1.0,
+     "correct": null
+    },
+    {
+     "kind": "copy",
+     "prompt_tokens": 28578,
+     "depth": 0.5,
+     "exact": true,
+     "similarity": 1.0,
+     "correct": null
+    },
+    {
+     "kind": "copy",
+     "prompt_tokens": 31173,
+     "depth": 0.85,
+     "exact": true,
+     "similarity": 1.0,
+     "correct": null
+    },
+    {
+     "kind": "copy",
+     "prompt_tokens": 34335,
+     "depth": 0.15,
+     "exact": true,
+     "similarity": 1.0,
+     "correct": null
+    },
+    {
+     "kind": "needle",
+     "prompt_tokens": 30067,
+     "depth": 0.1,
+     "exact": null,
+     "similarity": null,
+     "correct": true
+    },
+    {
+     "kind": "needle",
+     "prompt_tokens": 42870,
+     "depth": 0.3,
+     "exact": null,
+     "similarity": null,
+     "correct": true
+    },
+    {
+     "kind": "needle",
+     "prompt_tokens": 56535,
+     "depth": 0.5,
+     "exact": null,
+     "similarity": null,
+     "correct": true
+    },
+    {
+     "kind": "needle",
+     "prompt_tokens": 69537,
+     "depth": 0.7,
+     "exact": null,
+     "similarity": null,
+     "correct": true
+    },
+    {
+     "kind": "needle",
+     "prompt_tokens": 82796,
+     "depth": 0.9,
+     "exact": null,
+     "similarity": null,
+     "correct": true
+    },
+    {
+     "kind": "needle",
+     "prompt_tokens": 96041,
+     "depth": 0.1,
+     "exact": null,
+     "similarity": null,
+     "correct": true
+    },
+    {
+     "kind": "needle",
+     "prompt_tokens": 109141,
+     "depth": 0.3,
+     "exact": null,
+     "similarity": null,
+     "correct": true
+    },
+    {
+     "kind": "needle",
+     "prompt_tokens": 122796,
+     "depth": 0.5,
+     "exact": null,
+     "similarity": null,
+     "correct": true
+    },
+    {
+     "kind": "needle",
+     "prompt_tokens": 136211,
+     "depth": 0.7,
+     "exact": null,
+     "similarity": null,
+     "correct": true
+    },
+    {
+     "kind": "needle",
+     "prompt_tokens": 149228,
+     "depth": 0.9,
+     "exact": null,
+     "similarity": null,
+     "correct": true
+    }
+   ],
+   "retr": {
+    "prompt_tokens_first": 84225,
+    "lines": 3600,
+    "all": {
+     "n": 12,
+     "correct": 12,
+     "wrong": 0,
+     "errors": 0
+    }
+   },
+   "retr2": {
+    "prompt_tokens_first": 136575,
+    "lines": 5600,
+    "all": {
+     "n": 10,
+     "correct": 8,
+     "wrong": 2,
+     "errors": 0
+    },
+    "wrong": [
+     {
+      "session": 0,
+      "expected": "73653",
+      "got": "81572"
+     },
+     {
+      "session": 2,
+      "expected": "45508",
+      "got": "37589"
+     }
+    ]
+   },
+   "retr4": {
+    "prompt_tokens_first": 170700,
+    "lines": 7000,
+    "all": {
+     "n": 12,
+     "correct": 10,
+     "wrong": 2,
+     "errors": 0
+    },
+    "wrong": [
+     {
+      "session": 0,
+      "expected": "73653",
+      "got": "81572"
+     },
+     {
+      "session": 1,
+      "expected": "60012",
+      "got": "60020"
+     }
+    ]
+   },
+   "retr5": {
+    "prompt_tokens_first": 219450,
+    "lines": 9000,
+    "all": {
+     "n": 12,
+     "correct": 12,
+     "wrong": 0,
+     "errors": 0
+    }
+   },
+   "retrq": {
+    "prompt_tokens_first": 87825,
+    "lines": 3600,
+    "all": {
+     "n": 240,
+     "correct": 237,
+     "wrong": 3,
+     "errors": 0
+    },
+    "cold": {
+     "n": 8,
+     "correct": 8,
+     "wrong": 0,
+     "errors": 0
+    },
+    "resumed": {
+     "n": 232,
+     "correct": 229,
+     "wrong": 3,
+     "errors": 0
+    }
+   },
+   "real_tasks": {
+    "agenda": "13/13",
+    "moeda": "35/35",
+    "sql": "12/12",
+    "landing": "7/11",
+    "kanban": "11/11",
+    "snake": "11/11",
+    "dashboard": "10/10"
+   },
+   "real_tasks_failed_checks": {
+    "landing": [
+     "carrega_sem_erros",
+     "vazio_bloqueia_com_mensagens",
+     "envio_valido_confirma",
+     "sem_erros_no_uso"
+    ]
+   },
+   "vision_smoke_runs_ok": 3
+  }
+ }
+}

@@ -1,0 +1,260 @@
+{
+ "description": "The four-prompt gate widened (2026-12-06): 40 language prompts (16 pt-BR, 12 Spanish, 12 Thai) checked for CJK characters, 8 prompts repeated 3 times at temperature 0 (24 pairs) for determinism, a two-turn prefix-reuse probe and two needles. One server per arm, one boot each. BF16 runs with a 65,536-token context because a 1M context does not fit with BF16 weights.",
+ "sampling": {
+  "temperature": 0.0,
+  "top_p": 1.0,
+  "seed": 42,
+  "reasoning_effort": "low",
+  "max_tokens": {
+   "language": 1024,
+   "needle": 256,
+   "prefix_turn": 16
+  },
+  "determinism_repeats": 3
+ },
+ "common_flags": "TP2xPP2, --gpu-memory-utilization 0.95, --max-num-seqs 16, --max-num-batched-tokens 4096, prefix caching on, n-gram table in pinned RAM, vision tower loaded",
+ "rows": [
+  {
+   "arm": "BF16 Qwen/Qwen4-35B-A3B, BF16 KV",
+   "topology": "TP2xPP2, four cards",
+   "max_model_len": 65536,
+   "kv_pool_tokens": 577425,
+   "weights_gib_per_rank_as_logged": [
+    16.63,
+    17.09
+   ],
+   "language_cjk": {
+    "es": {
+     "responses": 12,
+     "responses_with_cjk": 0,
+     "cjk_chars_total": 0,
+     "cjk_per_1000_chars": 0.0,
+     "content_chars_total": 35366
+    },
+    "pt-BR": {
+     "responses": 16,
+     "responses_with_cjk": 0,
+     "cjk_chars_total": 0,
+     "cjk_per_1000_chars": 0.0,
+     "content_chars_total": 41157
+    },
+    "th": {
+     "responses": 12,
+     "responses_with_cjk": 10,
+     "cjk_chars_total": 55,
+     "cjk_per_1000_chars": 1.8711,
+     "content_chars_total": 29394
+    }
+   },
+   "determinism": {
+    "pairs": 24,
+    "exact_pairs": 24,
+    "common_prefix_tokens_min": 910,
+    "common_prefix_tokens_median": 1024.0,
+    "common_prefix_tokens_max": 1024
+   },
+   "prefix_reuse": {
+    "prompt_tokens": 4439,
+    "turn1_hits": 0.0,
+    "turn1_queries": 4439.0,
+    "turn2_hits": 4352.0,
+    "turn2_queries": 4439.0,
+    "cached_tokens_field_in_response": null
+   },
+   "needles": [
+    {
+     "prompt_tokens": 13063,
+     "found": true
+    },
+    {
+     "prompt_tokens": 47283,
+     "found": true
+    }
+   ],
+   "execution_errors": 0
+  },
+  {
+   "arm": "official FP8, BF16 KV",
+   "topology": "TP2xPP2, four cards",
+   "max_model_len": 1048576,
+   "kv_pool_tokens": 2141155,
+   "weights_gib_per_rank_as_logged": [
+    9.24,
+    9.71
+   ],
+   "language_cjk": {
+    "es": {
+     "responses": 12,
+     "responses_with_cjk": 0,
+     "cjk_chars_total": 0,
+     "cjk_per_1000_chars": 0.0,
+     "content_chars_total": 31759
+    },
+    "pt-BR": {
+     "responses": 16,
+     "responses_with_cjk": 1,
+     "cjk_chars_total": 1,
+     "cjk_per_1000_chars": 0.024,
+     "content_chars_total": 41604
+    },
+    "th": {
+     "responses": 12,
+     "responses_with_cjk": 4,
+     "cjk_chars_total": 16,
+     "cjk_per_1000_chars": 0.5381,
+     "content_chars_total": 29732
+    }
+   },
+   "determinism": {
+    "pairs": 24,
+    "exact_pairs": 0,
+    "common_prefix_tokens_min": 8,
+    "common_prefix_tokens_median": 43.0,
+    "common_prefix_tokens_max": 139
+   },
+   "prefix_reuse": {
+    "prompt_tokens": 4439,
+    "turn1_hits": 0.0,
+    "turn1_queries": 4439.0,
+    "turn2_hits": 4352.0,
+    "turn2_queries": 4439.0,
+    "cached_tokens_field_in_response": null
+   },
+   "needles": [
+    {
+     "prompt_tokens": 13063,
+     "found": true
+    },
+    {
+     "prompt_tokens": 47283,
+     "found": true
+    }
+   ],
+   "execution_errors": 0
+  },
+  {
+   "arm": "hybrid, BF16 KV",
+   "topology": "TP2xPP2, four cards",
+   "max_model_len": 1048576,
+   "kv_pool_tokens": 2606950,
+   "weights_gib_per_rank_as_logged": [
+    7.17,
+    7.3
+   ],
+   "language_cjk": {
+    "es": {
+     "responses": 12,
+     "responses_with_cjk": 0,
+     "cjk_chars_total": 0,
+     "cjk_per_1000_chars": 0.0,
+     "content_chars_total": 35634
+    },
+    "pt-BR": {
+     "responses": 16,
+     "responses_with_cjk": 0,
+     "cjk_chars_total": 0,
+     "cjk_per_1000_chars": 0.0,
+     "content_chars_total": 42566
+    },
+    "th": {
+     "responses": 12,
+     "responses_with_cjk": 4,
+     "cjk_chars_total": 14,
+     "cjk_per_1000_chars": 0.4627,
+     "content_chars_total": 30260
+    }
+   },
+   "determinism": {
+    "pairs": 24,
+    "exact_pairs": 0,
+    "common_prefix_tokens_min": 5,
+    "common_prefix_tokens_median": 38.5,
+    "common_prefix_tokens_max": 214
+   },
+   "prefix_reuse": {
+    "prompt_tokens": 4439,
+    "turn1_hits": 0.0,
+    "turn1_queries": 4439.0,
+    "turn2_hits": 4352.0,
+    "turn2_queries": 4439.0,
+    "cached_tokens_field_in_response": null
+   },
+   "needles": [
+    {
+     "prompt_tokens": 13063,
+     "found": true
+    },
+    {
+     "prompt_tokens": 47283,
+     "found": true
+    }
+   ],
+   "execution_errors": 0
+  },
+  {
+   "arm": "hybrid, FP8 KV patched, MTP=2",
+   "topology": "TP2xPP2, four cards",
+   "max_model_len": 1048576,
+   "kv_pool_tokens": 3591841,
+   "weights_gib_per_rank_as_logged": [
+    7.3,
+    8.52
+   ],
+   "language_cjk": {
+    "es": {
+     "responses": 12,
+     "responses_with_cjk": 0,
+     "cjk_chars_total": 0,
+     "cjk_per_1000_chars": 0.0,
+     "content_chars_total": 35880
+    },
+    "pt-BR": {
+     "responses": 16,
+     "responses_with_cjk": 0,
+     "cjk_chars_total": 0,
+     "cjk_per_1000_chars": 0.0,
+     "content_chars_total": 44137
+    },
+    "th": {
+     "responses": 12,
+     "responses_with_cjk": 7,
+     "cjk_chars_total": 25,
+     "cjk_per_1000_chars": 0.8705,
+     "content_chars_total": 28720
+    }
+   },
+   "determinism": {
+    "pairs": 24,
+    "exact_pairs": 0,
+    "common_prefix_tokens_min": 8,
+    "common_prefix_tokens_median": 35.0,
+    "common_prefix_tokens_max": 87
+   },
+   "prefix_reuse": {
+    "prompt_tokens": 4439,
+    "turn1_hits": 0.0,
+    "turn1_queries": 4439.0,
+    "turn2_hits": 4352.0,
+    "turn2_queries": 4439.0,
+    "cached_tokens_field_in_response": null
+   },
+   "needles": [
+    {
+     "prompt_tokens": 13063,
+     "found": true
+    },
+    {
+     "prompt_tokens": 47283,
+     "found": true
+    }
+   ],
+   "execution_errors": 0,
+   "mtp_counters": {
+    "draft_tokens": 54002.0,
+    "accepted_tokens": 30320.0,
+    "accepted_position_0": 20825.0,
+    "accepted_position_1": 9495.0
+   }
+  }
+ ]
+}

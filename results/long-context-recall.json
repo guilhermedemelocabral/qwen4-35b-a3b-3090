@@ -1,0 +1,3064 @@
+{
+ "description": "Long-context recall, 128K to ~1M-token prompts, 2026-12-07. Two tests. Ours: a document of numbered records, one line each, every line with a 5-digit code; 12 questions per size, each asking the code of one record at depth 1% to 99%; greedy; answers up to 256 tokens. Third-party: tonyd2wild needle.py (https://github.com/tonyd2wild/Qwen4-35B-A3B-RTX3090, bench/needle.py): three salient sentences \"IMPORTANT: VAULT CODE <NAME> is <code>.\" at 10%, 50% and 90% of a haystack of varied inventory records, all three asked at once, greedy, thinking off, 64 tokens out.",
+ "blocks": {
+  "stepped": "one document growing 128K -> 256K -> 512K -> ~1M in one session; at each step a 256-token decode request (TTFT of the step, decode tok/s), then the 12 questions; two reps per arm",
+  "battery": "a separate document per size (no prefix shared between sizes); first-question TTFT is a cold prefill; reasoning_effort none and low, two reps each",
+  "same-boot cross-check": "our battery and the third-party test on one boot of the official FP8 (pool 3,185,336)",
+  "Merlin (vLLM fork)": "our stepped test on halt95's Merlin fork with his checkpoint"
+ },
+ "notes": [
+  "Size labels: 128K and 256K and 512K are 1024-based; \"1000K\" is a ~1,000,000-token target; measured prompt tokens are given per size.",
+  "empty_replies with reasoning_effort=low: the reasoning used up the 256-token answer budget (finish_reason length).",
+  "The response field for cached tokens was null on vLLM; Merlin returned it."
+ ],
+ "runs": [
+  {
+   "block": "stepped",
+   "arm": "hybrid, 2 cards, FP8 KV patched",
+   "engine": "vLLM 0.35.0rc1.dev267+g937ab3837",
+   "rep": 1,
+   "mode": "degraus",
+   "reasoning_effort": "none",
+   "sizes": {
+    "128K": {
+     "questions": 12,
+     "correct": 12,
+     "empty_replies": 0,
+     "correct_by_depth": {
+      "0.01": true,
+      "0.099": true,
+      "0.188": true,
+      "0.277": true,
+      "0.366": true,
+      "0.455": true,
+      "0.545": true,
+      "0.634": true,
+      "0.723": true,
+      "0.812": true,
+      "0.901": true,
+      "0.99": true
+     },
+     "step_prompt_tokens": 124977,
+     "step_ttft_s": 16.407,
+     "step_decode_tok_s": 119.88,
+     "step_completion_tokens": 256,
+     "question_prompt_tokens": 124994,
+     "first_question_ttft_s": 0.25
+    },
+    "256K": {
+     "questions": 12,
+     "correct": 10,
+     "empty_replies": 0,
+     "correct_by_depth": {
+      "0.01": true,
+      "0.099": true,
+      "0.188": false,
+      "0.277": false,
+      "0.366": true,
+      "0.455": true,
+      "0.545": true,
+      "0.634": true,
+      "0.723": true,
+      "0.812": true,
+      "0.901": true,
+      "0.99": true
+     },
+     "step_prompt_tokens": 250874,
+     "step_ttft_s": 18.413,
+     "step_decode_tok_s": 117.32,
+     "step_completion_tokens": 256,
+     "question_prompt_tokens": 250891,
+     "first_question_ttft_s": 0.414
+    },
+    "512K": {
+     "questions": 12,
+     "correct": 5,
+     "empty_replies": 0,
+     "correct_by_depth": {
+      "0.01": true,
+      "0.099": true,
+      "0.188": false,
+      "0.277": false,
+      "0.366": true,
+      "0.455": false,
+      "0.545": false,
+      "0.634": false,
+      "0.723": true,
+      "0.812": false,
+      "0.901": true,
+      "0.99": false
+     },
+     "step_prompt_tokens": 502692,
+     "step_ttft_s": 42.093,
+     "step_decode_tok_s": 114.28,
+     "step_completion_tokens": 256,
+     "question_prompt_tokens": 502709,
+     "first_question_ttft_s": 0.456
+    },
+    "1000K": {
+     "questions": 12,
+     "correct": 2,
+     "empty_replies": 0,
+     "correct_by_depth": {
+      "0.01": false,
+      "0.099": false,
+      "0.188": false,
+      "0.277": true,
+      "0.366": false,
+      "0.455": false,
+      "0.545": false,
+      "0.634": false,
+      "0.723": false,
+      "0.812": false,
+      "0.901": false,
+      "0.99": true
+     },
+     "step_prompt_tokens": 959651,
+     "step_ttft_s": 93.897,
+     "step_decode_tok_s": 109.24,
+     "step_completion_tokens": 256,
+     "question_prompt_tokens": 959668,
+     "first_question_ttft_s": 0.747
+    }
+   }
+  },
+  {
+   "block": "stepped",
+   "arm": "hybrid, 2 cards, FP8 KV patched",
+   "engine": "vLLM 0.35.0rc1.dev267+g937ab3837",
+   "rep": 2,
+   "mode": "degraus",
+   "reasoning_effort": "none",
+   "sizes": {
+    "128K": {
+     "questions": 12,
+     "correct": 11,
+     "empty_replies": 0,
+     "correct_by_depth": {
+      "0.01": true,
+      "0.099": true,
+      "0.188": true,
+      "0.277": true,
+      "0.366": true,
+      "0.455": true,
+      "0.545": true,
+      "0.634": false,
+      "0.723": true,
+      "0.812": true,
+      "0.901": true,
+      "0.99": true
+     },
+     "step_prompt_tokens": 124977,
+     "step_ttft_s": 16.438,
+     "step_decode_tok_s": 119.85,
+     "step_completion_tokens": 256,
+     "question_prompt_tokens": 124994,
+     "first_question_ttft_s": 0.324
+    },
+    "256K": {
+     "questions": 12,
+     "correct": 10,
+     "empty_replies": 0,
+     "correct_by_depth": {
+      "0.01": true,
+      "0.099": true,
+      "0.188": false,
+      "0.277": false,
+      "0.366": true,
+      "0.455": true,
+      "0.545": true,
+      "0.634": true,
+      "0.723": true,
+      "0.812": true,
+      "0.901": true,
+      "0.99": true
+     },
+     "step_prompt_tokens": 250874,
+     "step_ttft_s": 18.423,
+     "step_decode_tok_s": 117.32,
+     "step_completion_tokens": 256,
+     "question_prompt_tokens": 250891,
+     "first_question_ttft_s": 0.414
+    },
+    "512K": {
+     "questions": 12,
+     "correct": 5,
+     "empty_replies": 0,
+     "correct_by_depth": {
+      "0.01": true,
+      "0.099": true,
+      "0.188": false,
+      "0.277": false,
+      "0.366": true,
+      "0.455": false,
+      "0.545": false,
+      "0.634": false,
+      "0.723": true,
+      "0.812": false,
+      "0.901": true,
+      "0.99": false
+     },
+     "step_prompt_tokens": 502692,
+     "step_ttft_s": 42.079,
+     "step_decode_tok_s": 114.26,
+     "step_completion_tokens": 256,
+     "question_prompt_tokens": 502709,
+     "first_question_ttft_s": 0.48
+    },
+    "1000K": {
+     "questions": 12,
+     "correct": 2,
+     "empty_replies": 0,
+     "correct_by_depth": {
+      "0.01": false,
+      "0.099": false,
+      "0.188": false,
+      "0.277": true,
+      "0.366": false,
+      "0.455": false,
+      "0.545": false,
+      "0.634": false,
+      "0.723": false,
+      "0.812": false,
+      "0.901": false,
+      "0.99": true
+     },
+     "step_prompt_tokens": 959651,
+     "step_ttft_s": 93.859,
+     "step_decode_tok_s": 109.19,
+     "step_completion_tokens": 256,
+     "question_prompt_tokens": 959668,
+     "first_question_ttft_s": 0.75
+    }
+   }
+  },
+  {
+   "block": "stepped",
+   "arm": "hybrid, 4 cards, BF16 KV",
+   "engine": "vLLM 0.35.0rc1.dev267+g937ab3837",
+   "rep": 1,
+   "mode": "degraus",
+   "reasoning_effort": "none",
+   "sizes": {
+    "128K": {
+     "questions": 12,
+     "correct": 12,
+     "empty_replies": 0,
+     "correct_by_depth": {
+      "0.01": true,
+      "0.099": true,
+      "0.188": true,
+      "0.277": true,
+      "0.366": true,
+      "0.455": true,
+      "0.545": true,
+      "0.634": true,
+      "0.723": true,
+      "0.812": true,
+      "0.901": true,
+      "0.99": true
+     },
+     "step_prompt_tokens": 124977,
+     "step_ttft_s": 11.528,
+     "step_decode_tok_s": 117.06,
+     "step_completion_tokens": 256,
+     "question_prompt_tokens": 124994,
+     "first_question_ttft_s": 0.266
+    },
+    "256K": {
+     "questions": 12,
+     "correct": 11,
+     "empty_replies": 0,
+     "correct_by_depth": {
+      "0.01": true,
+      "0.099": true,
+      "0.188": false,
+      "0.277": true,
+      "0.366": true,
+      "0.455": true,
+      "0.545": true,
+      "0.634": true,
+      "0.723": true,
+      "0.812": true,
+      "0.901": true,
+      "0.99": true
+     },
+     "step_prompt_tokens": 250874,
+     "step_ttft_s": 12.604,
+     "step_decode_tok_s": 114.82,
+     "step_completion_tokens": 256,
+     "question_prompt_tokens": 250891,
+     "first_question_ttft_s": 0.337
+    },
+    "512K": {
+     "questions": 12,
+     "correct": 5,
+     "empty_replies": 0,
+     "correct_by_depth": {
+      "0.01": true,
+      "0.099": true,
+      "0.188": false,
+      "0.277": false,
+      "0.366": true,
+      "0.455": false,
+      "0.545": false,
+      "0.634": false,
+      "0.723": true,
+      "0.812": false,
+      "0.901": true,
+      "0.99": false
+     },
+     "step_prompt_tokens": 502692,
+     "step_ttft_s": 27.225,
+     "step_decode_tok_s": 112.08,
+     "step_completion_tokens": 256,
+     "question_prompt_tokens": 502709,
+     "first_question_ttft_s": 0.534
+    },
+    "1000K": {
+     "questions": 12,
+     "correct": 2,
+     "empty_replies": 0,
+     "correct_by_depth": {
+      "0.01": false,
+      "0.099": false,
+      "0.188": false,
+      "0.277": true,
+      "0.366": false,
+      "0.455": false,
+      "0.545": false,
+      "0.634": false,
+      "0.723": false,
+      "0.812": false,
+      "0.901": false,
+      "0.99": true
+     },
+     "step_prompt_tokens": 959651,
+     "step_ttft_s": 57.313,
+     "step_decode_tok_s": 107.86,
+     "step_completion_tokens": 256,
+     "question_prompt_tokens": 959668,
+     "first_question_ttft_s": 0.759
+    }
+   }
+  },
+  {
+   "block": "stepped",
+   "arm": "hybrid, 4 cards, BF16 KV",
+   "engine": "vLLM 0.35.0rc1.dev267+g937ab3837",
+   "rep": 2,
+   "mode": "degraus",
+   "reasoning_effort": "none",
+   "sizes": {
+    "128K": {
+     "questions": 12,
+     "correct": 12,
+     "empty_replies": 0,
+     "correct_by_depth": {
+      "0.01": true,
+      "0.099": true,
+      "0.188": true,
+      "0.277": true,
+      "0.366": true,
+      "0.455": true,
+      "0.545": true,
+      "0.634": true,
+      "0.723": true,
+      "0.812": true,
+      "0.901": true,
+      "0.99": true
+     },
+     "step_prompt_tokens": 124977,
+     "step_ttft_s": 11.513,
+     "step_decode_tok_s": 116.85,
+     "step_completion_tokens": 256,
+     "question_prompt_tokens": 124994,
+     "first_question_ttft_s": 0.263
+    },
+    "256K": {
+     "questions": 12,
+     "correct": 11,
+     "empty_replies": 0,
+     "correct_by_depth": {
+      "0.01": true,
+      "0.099": true,
+      "0.188": false,
+      "0.277": true,
+      "0.366": true,
+      "0.455": true,
+      "0.545": true,
+      "0.634": true,
+      "0.723": true,
+      "0.812": true,
+      "0.901": true,
+      "0.99": true
+     },
+     "step_prompt_tokens": 250874,
+     "step_ttft_s": 12.581,
+     "step_decode_tok_s": 114.44,
+     "step_completion_tokens": 256,
+     "question_prompt_tokens": 250891,
+     "first_question_ttft_s": 0.351
+    },
+    "512K": {
+     "questions": 12,
+     "correct": 5,
+     "empty_replies": 0,
+     "correct_by_depth": {
+      "0.01": true,
+      "0.099": true,
+      "0.188": false,
+      "0.277": false,
+      "0.366": true,
+      "0.455": false,
+      "0.545": false,
+      "0.634": false,
+      "0.723": true,
+      "0.812": false,
+      "0.901": true,
+      "0.99": false
+     },
+     "step_prompt_tokens": 502692,
+     "step_ttft_s": 27.189,
+     "step_decode_tok_s": 111.9,
+     "step_completion_tokens": 256,
+     "question_prompt_tokens": 502709,
+     "first_question_ttft_s": 0.486
+    },
+    "1000K": {
+     "questions": 12,
+     "correct": 2,
+     "empty_replies": 0,
+     "correct_by_depth": {
+      "0.01": false,
+      "0.099": false,
+      "0.188": false,
+      "0.277": true,
+      "0.366": false,
+      "0.455": false,
+      "0.545": false,
+      "0.634": false,
+      "0.723": false,
+      "0.812": false,
+      "0.901": false,
+      "0.99": true
+     },
+     "step_prompt_tokens": 959651,
+     "step_ttft_s": 57.298,
+     "step_decode_tok_s": 107.64,
+     "step_completion_tokens": 256,
+     "question_prompt_tokens": 959668,
+     "first_question_ttft_s": 0.754
+    }
+   }
+  },
+  {
+   "block": "stepped",
+   "arm": "hybrid, 4 cards, FP8 KV patched, MTP=2",
+   "engine": "vLLM 0.35.0rc1.dev267+g937ab3837",
+   "rep": 1,
+   "mode": "degraus",
+   "reasoning_effort": "none",
+   "sizes": {
+    "128K": {
+     "questions": 12,
+     "correct": 11,
+     "empty_replies": 0,
+     "correct_by_depth": {
+      "0.01": true,
+      "0.099": true,
+      "0.188": true,
+      "0.277": true,
+      "0.366": true,
+      "0.455": true,
+      "0.545": true,
+      "0.634": false,
+      "0.723": true,
+      "0.812": true,
+      "0.901": true,
+      "0.99": true
+     },
+     "step_prompt_tokens": 124977,
+     "step_ttft_s": 11.36,
+     "step_decode_tok_s": 145.68,
+     "step_completion_tokens": 256,
+     "question_prompt_tokens": 124994,
+     "first_question_ttft_s": 0.287
+    },
+    "256K": {
+     "questions": 12,
+     "correct": 11,
+     "empty_replies": 0,
+     "correct_by_depth": {
+      "0.01": true,
+      "0.099": true,
+      "0.188": false,
+      "0.277": true,
+      "0.366": true,
+      "0.455": true,
+      "0.545": true,
+      "0.634": true,
+      "0.723": true,
+      "0.812": true,
+      "0.901": true,
+      "0.99": true
+     },
+     "step_prompt_tokens": 250874,
+     "step_ttft_s": 12.292,
+     "step_decode_tok_s": 129.12,
+     "step_completion_tokens": 256,
+     "question_prompt_tokens": 250891,
+     "first_question_ttft_s": 0.352
+    },
+    "512K": {
+     "questions": 12,
+     "correct": 3,
+     "empty_replies": 0,
+     "correct_by_depth": {
+      "0.01": true,
+      "0.099": false,
+      "0.188": false,
+      "0.277": false,
+      "0.366": false,
+      "0.455": false,
+      "0.545": false,
+      "0.634": false,
+      "0.723": true,
+      "0.812": false,
+      "0.901": true,
+      "0.99": false
+     },
+     "step_prompt_tokens": 502692,
+     "step_ttft_s": 26.463,
+     "step_decode_tok_s": 128.14,
+     "step_completion_tokens": 256,
+     "question_prompt_tokens": 502709,
+     "first_question_ttft_s": 0.379
+    },
+    "1000K": {
+     "questions": 12,
+     "correct": 2,
+     "empty_replies": 0,
+     "correct_by_depth": {
+      "0.01": false,
+      "0.099": false,
+      "0.188": false,
+      "0.277": true,
+      "0.366": false,
+      "0.455": false,
+      "0.545": false,
+      "0.634": false,
+      "0.723": false,
+      "0.812": false,
+      "0.901": false,
+      "0.99": true
+     },
+     "step_prompt_tokens": 959651,
+     "step_ttft_s": 55.683,
+     "step_decode_tok_s": 126.84,
+     "step_completion_tokens": 256,
+     "question_prompt_tokens": 959668,
+     "first_question_ttft_s": 0.643
+    }
+   }
+  },
+  {
+   "block": "stepped",
+   "arm": "hybrid, 4 cards, FP8 KV patched, MTP=2",
+   "engine": "vLLM 0.35.0rc1.dev267+g937ab3837",
+   "rep": 2,
+   "mode": "degraus",
+   "reasoning_effort": "none",
+   "sizes": {
+    "128K": {
+     "questions": 12,
+     "correct": 11,
+     "empty_replies": 0,
+     "correct_by_depth": {
+      "0.01": true,
+      "0.099": true,
+      "0.188": true,
+      "0.277": true,
+      "0.366": true,
+      "0.455": true,
+      "0.545": true,
+      "0.634": false,
+      "0.723": true,
+      "0.812": true,
+      "0.901": true,
+      "0.99": true
+     },
+     "step_prompt_tokens": 124977,
+     "step_ttft_s": 11.408,
+     "step_decode_tok_s": 147.77,
+     "step_completion_tokens": 256,
+     "question_prompt_tokens": 124994,
+     "first_question_ttft_s": 0.288
+    },
+    "256K": {
+     "questions": 12,
+     "correct": 10,
+     "empty_replies": 0,
+     "correct_by_depth": {
+      "0.01": true,
+      "0.099": true,
+      "0.188": false,
+      "0.277": false,
+      "0.366": true,
+      "0.455": true,
+      "0.545": true,
+      "0.634": true,
+      "0.723": true,
+      "0.812": true,
+      "0.901": true,
+      "0.99": true
+     },
+     "step_prompt_tokens": 250874,
+     "step_ttft_s": 12.344,
+     "step_decode_tok_s": 136.13,
+     "step_completion_tokens": 256,
+     "question_prompt_tokens": 250891,
+     "first_question_ttft_s": 0.361
+    },
+    "512K": {
+     "questions": 12,
+     "correct": 3,
+     "empty_replies": 0,
+     "correct_by_depth": {
+      "0.01": true,
+      "0.099": false,
+      "0.188": false,
+      "0.277": false,
+      "0.366": false,
+      "0.455": false,
+      "0.545": false,
+      "0.634": false,
+      "0.723": true,
+      "0.812": false,
+      "0.901": true,
+      "0.99": false
+     },
+     "step_prompt_tokens": 502692,
+     "step_ttft_s": 26.59,
+     "step_decode_tok_s": 142.07,
+     "step_completion_tokens": 256,
+     "question_prompt_tokens": 502709,
+     "first_question_ttft_s": 0.378
+    },
+    "1000K": {
+     "questions": 12,
+     "correct": 2,
+     "empty_replies": 0,
+     "correct_by_depth": {
+      "0.01": false,
+      "0.099": false,
+      "0.188": false,
+      "0.277": true,
+      "0.366": false,
+      "0.455": false,
+      "0.545": false,
+      "0.634": false,
+      "0.723": false,
+      "0.812": false,
+      "0.901": false,
+      "0.99": true
+     },
+     "step_prompt_tokens": 959651,
+     "step_ttft_s": 56.178,
+     "step_decode_tok_s": 129.74,
+     "step_completion_tokens": 256,
+     "question_prompt_tokens": 959668,
+     "first_question_ttft_s": 0.646
+    }
+   }
+  },
+  {
+   "block": "stepped",
+   "arm": "hybrid, 4 cards, FP8 KV patched",
+   "engine": "vLLM 0.35.0rc1.dev267+g937ab3837",
+   "rep": 1,
+   "mode": "degraus",
+   "reasoning_effort": "none",
+   "sizes": {
+    "128K": {
+     "questions": 12,
+     "correct": 12,
+     "empty_replies": 0,
+     "correct_by_depth": {
+      "0.01": true,
+      "0.099": true,
+      "0.188": true,
+      "0.277": true,
+      "0.366": true,
+      "0.455": true,
+      "0.545": true,
+      "0.634": true,
+      "0.723": true,
+      "0.812": true,
+      "0.901": true,
+      "0.99": true
+     },
+     "step_prompt_tokens": 124977,
+     "step_ttft_s": 11.356,
+     "step_decode_tok_s": 117.27,
+     "step_completion_tokens": 256,
+     "question_prompt_tokens": 124994,
+     "first_question_ttft_s": 0.28
+    },
+    "256K": {
+     "questions": 12,
+     "correct": 10,
+     "empty_replies": 0,
+     "correct_by_depth": {
+      "0.01": true,
+      "0.099": true,
+      "0.188": false,
+      "0.277": false,
+      "0.366": true,
+      "0.455": true,
+      "0.545": true,
+      "0.634": true,
+      "0.723": true,
+      "0.812": true,
+      "0.901": true,
+      "0.99": true
+     },
+     "step_prompt_tokens": 250874,
+     "step_ttft_s": 12.36,
+     "step_decode_tok_s": 114.65,
+     "step_completion_tokens": 256,
+     "question_prompt_tokens": 250891,
+     "first_question_ttft_s": 0.452
+    },
+    "512K": {
+     "questions": 12,
+     "correct": 5,
+     "empty_replies": 0,
+     "correct_by_depth": {
+      "0.01": true,
+      "0.099": true,
+      "0.188": false,
+      "0.277": false,
+      "0.366": true,
+      "0.455": false,
+      "0.545": false,
+      "0.634": false,
+      "0.723": true,
+      "0.812": false,
+      "0.901": true,
+      "0.99": false
+     },
+     "step_prompt_tokens": 502692,
+     "step_ttft_s": 26.688,
+     "step_decode_tok_s": 112.24,
+     "step_completion_tokens": 256,
+     "question_prompt_tokens": 502709,
+     "first_question_ttft_s": 0.483
+    },
+    "1000K": {
+     "questions": 12,
+     "correct": 2,
+     "empty_replies": 0,
+     "correct_by_depth": {
+      "0.01": false,
+      "0.099": false,
+      "0.188": false,
+      "0.277": true,
+      "0.366": false,
+      "0.455": false,
+      "0.545": false,
+      "0.634": false,
+      "0.723": false,
+      "0.812": false,
+      "0.901": false,
+      "0.99": true
+     },
+     "step_prompt_tokens": 959651,
+     "step_ttft_s": 56.156,
+     "step_decode_tok_s": 107.9,
+     "step_completion_tokens": 256,
+     "question_prompt_tokens": 959668,
+     "first_question_ttft_s": 0.781
+    }
+   }
+  },
+  {
+   "block": "stepped",
+   "arm": "hybrid, 4 cards, FP8 KV patched",
+   "engine": "vLLM 0.35.0rc1.dev267+g937ab3837",
+   "rep": 2,
+   "mode": "degraus",
+   "reasoning_effort": "none",
+   "sizes": {
+    "128K": {
+     "questions": 12,
+     "correct": 12,
+     "empty_replies": 0,
+     "correct_by_depth": {
+      "0.01": true,
+      "0.099": true,
+      "0.188": true,
+      "0.277": true,
+      "0.366": true,
+      "0.455": true,
+      "0.545": true,
+      "0.634": true,
+      "0.723": true,
+      "0.812": true,
+      "0.901": true,
+      "0.99": true
+     },
+     "step_prompt_tokens": 124977,
+     "step_ttft_s": 11.348,
+     "step_decode_tok_s": 117.22,
+     "step_completion_tokens": 256,
+     "question_prompt_tokens": 124994,
+     "first_question_ttft_s": 0.281
+    },
+    "256K": {
+     "questions": 12,
+     "correct": 10,
+     "empty_replies": 0,
+     "correct_by_depth": {
+      "0.01": true,
+      "0.099": true,
+      "0.188": false,
+      "0.277": false,
+      "0.366": true,
+      "0.455": true,
+      "0.545": true,
+      "0.634": true,
+      "0.723": true,
+      "0.812": true,
+      "0.901": true,
+      "0.99": true
+     },
+     "step_prompt_tokens": 250874,
+     "step_ttft_s": 12.387,
+     "step_decode_tok_s": 114.81,
+     "step_completion_tokens": 256,
+     "question_prompt_tokens": 250891,
+     "first_question_ttft_s": 0.453
+    },
+    "512K": {
+     "questions": 12,
+     "correct": 5,
+     "empty_replies": 0,
+     "correct_by_depth": {
+      "0.01": true,
+      "0.099": true,
+      "0.188": false,
+      "0.277": false,
+      "0.366": true,
+      "0.455": false,
+      "0.545": false,
+      "0.634": false,
+      "0.723": true,
+      "0.812": false,
+      "0.901": true,
+      "0.99": false
+     },
+     "step_prompt_tokens": 502692,
+     "step_ttft_s": 26.661,
+     "step_decode_tok_s": 112.24,
+     "step_completion_tokens": 256,
+     "question_prompt_tokens": 502709,
+     "first_question_ttft_s": 0.496
+    },
+    "1000K": {
+     "questions": 12,
+     "correct": 2,
+     "empty_replies": 0,
+     "correct_by_depth": {
+      "0.01": false,
+      "0.099": false,
+      "0.188": false,
+      "0.277": true,
+      "0.366": false,
+      "0.455": false,
+      "0.545": false,
+      "0.634": false,
+      "0.723": false,
+      "0.812": false,
+      "0.901": false,
+      "0.99": true
+     },
+     "step_prompt_tokens": 959651,
+     "step_ttft_s": 56.16,
+     "step_decode_tok_s": 108.05,
+     "step_completion_tokens": 256,
+     "question_prompt_tokens": 959668,
+     "first_question_ttft_s": 0.784
+    }
+   }
+  },
+  {
+   "block": "battery",
+   "arm": "official FP8, 4 cards, FP8 KV patched",
+   "engine": "vLLM 0.35.0rc1.dev267+g937ab3837",
+   "rep": 1,
+   "mode": "battery",
+   "reasoning_effort": "low",
+   "sizes": {
+    "128K": {
+     "questions": 12,
+     "correct": 11,
+     "empty_replies": 0,
+     "correct_by_depth": {
+      "0.01": true,
+      "0.099": true,
+      "0.188": true,
+      "0.277": true,
+      "0.366": true,
+      "0.455": true,
+      "0.545": false,
+      "0.634": true,
+      "0.723": true,
+      "0.812": true,
+      "0.901": true,
+      "0.99": true
+     },
+     "question_prompt_tokens": 124993,
+     "first_question_ttft_s": 11.745
+    },
+    "256K": {
+     "questions": 12,
+     "correct": 10,
+     "empty_replies": 0,
+     "correct_by_depth": {
+      "0.01": true,
+      "0.099": true,
+      "0.188": false,
+      "0.277": true,
+      "0.366": true,
+      "0.455": true,
+      "0.545": true,
+      "0.634": false,
+      "0.723": true,
+      "0.812": true,
+      "0.901": true,
+      "0.99": true
+     },
+     "question_prompt_tokens": 250890,
+     "first_question_ttft_s": 24.13
+    },
+    "512K": {
+     "questions": 12,
+     "correct": 4,
+     "empty_replies": 0,
+     "correct_by_depth": {
+      "0.01": true,
+      "0.099": false,
+      "0.188": false,
+      "0.277": false,
+      "0.366": false,
+      "0.455": false,
+      "0.545": false,
+      "0.634": false,
+      "0.723": true,
+      "0.812": false,
+      "0.901": true,
+      "0.99": true
+     },
+     "question_prompt_tokens": 502708,
+     "first_question_ttft_s": 50.685
+    },
+    "1000K": {
+     "questions": 12,
+     "correct": 2,
+     "empty_replies": 0,
+     "correct_by_depth": {
+      "0.01": true,
+      "0.099": false,
+      "0.188": false,
+      "0.277": false,
+      "0.366": false,
+      "0.455": false,
+      "0.545": false,
+      "0.634": false,
+      "0.723": false,
+      "0.812": false,
+      "0.901": false,
+      "0.99": true
+     },
+     "question_prompt_tokens": 959667,
+     "first_question_ttft_s": 107.296
+    }
+   }
+  },
+  {
+   "block": "battery",
+   "arm": "official FP8, 4 cards, FP8 KV patched",
+   "engine": "vLLM 0.35.0rc1.dev267+g937ab3837",
+   "rep": 2,
+   "mode": "battery",
+   "reasoning_effort": "low",
+   "sizes": {
+    "128K": {
+     "questions": 12,
+     "correct": 10,
+     "empty_replies": 0,
+     "correct_by_depth": {
+      "0.01": true,
+      "0.099": true,
+      "0.188": true,
+      "0.277": true,
+      "0.366": true,
+      "0.455": true,
+      "0.545": false,
+      "0.634": true,
+      "0.723": true,
+      "0.812": false,
+      "0.901": true,
+      "0.99": true
+     },
+     "question_prompt_tokens": 124993,
+     "first_question_ttft_s": 11.81
+    },
+    "256K": {
+     "questions": 12,
+     "correct": 11,
+     "empty_replies": 0,
+     "correct_by_depth": {
+      "0.01": true,
+      "0.099": true,
+      "0.188": true,
+      "0.277": true,
+      "0.366": true,
+      "0.455": true,
+      "0.545": true,
+      "0.634": false,
+      "0.723": true,
+      "0.812": true,
+      "0.901": true,
+      "0.99": true
+     },
+     "question_prompt_tokens": 250890,
+     "first_question_ttft_s": 24.171
+    },
+    "512K": {
+     "questions": 12,
+     "correct": 5,
+     "empty_replies": 0,
+     "correct_by_depth": {
+      "0.01": true,
+      "0.099": true,
+      "0.188": false,
+      "0.277": false,
+      "0.366": false,
+      "0.455": false,
+      "0.545": false,
+      "0.634": false,
+      "0.723": true,
+      "0.812": false,
+      "0.901": true,
+      "0.99": true
+     },
+     "question_prompt_tokens": 502708,
+     "first_question_ttft_s": 50.766
+    },
+    "1000K": {
+     "questions": 12,
+     "correct": 1,
+     "empty_replies": 1,
+     "correct_by_depth": {
+      "0.01": true,
+      "0.099": false,
+      "0.188": false,
+      "0.277": false,
+      "0.366": false,
+      "0.455": false,
+      "0.545": false,
+      "0.634": false,
+      "0.723": false,
+      "0.812": false,
+      "0.901": false,
+      "0.99": false
+     },
+     "question_prompt_tokens": 959667,
+     "first_question_ttft_s": 107.596
+    }
+   }
+  },
+  {
+   "block": "battery",
+   "arm": "official FP8, 4 cards, FP8 KV patched",
+   "engine": "vLLM 0.35.0rc1.dev267+g937ab3837",
+   "rep": 1,
+   "mode": "battery",
+   "reasoning_effort": "none",
+   "sizes": {
+    "128K": {
+     "questions": 12,
+     "correct": 10,
+     "empty_replies": 0,
+     "correct_by_depth": {
+      "0.01": true,
+      "0.099": true,
+      "0.188": true,
+      "0.277": true,
+      "0.366": true,
+      "0.455": true,
+      "0.545": false,
+      "0.634": false,
+      "0.723": true,
+      "0.812": true,
+      "0.901": true,
+      "0.99": true
+     },
+     "question_prompt_tokens": 124994,
+     "first_question_ttft_s": 11.6
+    },
+    "256K": {
+     "questions": 12,
+     "correct": 11,
+     "empty_replies": 0,
+     "correct_by_depth": {
+      "0.01": true,
+      "0.099": true,
+      "0.188": true,
+      "0.277": true,
+      "0.366": true,
+      "0.455": true,
+      "0.545": true,
+      "0.634": false,
+      "0.723": true,
+      "0.812": true,
+      "0.901": true,
+      "0.99": true
+     },
+     "question_prompt_tokens": 250891,
+     "first_question_ttft_s": 23.8
+    },
+    "512K": {
+     "questions": 12,
+     "correct": 4,
+     "empty_replies": 0,
+     "correct_by_depth": {
+      "0.01": true,
+      "0.099": false,
+      "0.188": false,
+      "0.277": false,
+      "0.366": false,
+      "0.455": false,
+      "0.545": false,
+      "0.634": false,
+      "0.723": true,
+      "0.812": false,
+      "0.901": true,
+      "0.99": true
+     },
+     "question_prompt_tokens": 502709,
+     "first_question_ttft_s": 50.326
+    },
+    "1000K": {
+     "questions": 12,
+     "correct": 2,
+     "empty_replies": 0,
+     "correct_by_depth": {
+      "0.01": true,
+      "0.099": false,
+      "0.188": false,
+      "0.277": false,
+      "0.366": false,
+      "0.455": false,
+      "0.545": false,
+      "0.634": false,
+      "0.723": false,
+      "0.812": false,
+      "0.901": false,
+      "0.99": true
+     },
+     "question_prompt_tokens": 959668,
+     "first_question_ttft_s": 106.859
+    }
+   }
+  },
+  {
+   "block": "battery",
+   "arm": "official FP8, 4 cards, FP8 KV patched",
+   "engine": "vLLM 0.35.0rc1.dev267+g937ab3837",
+   "rep": 2,
+   "mode": "battery",
+   "reasoning_effort": "none",
+   "sizes": {
+    "128K": {
+     "questions": 12,
+     "correct": 11,
+     "empty_replies": 0,
+     "correct_by_depth": {
+      "0.01": true,
+      "0.099": true,
+      "0.188": true,
+      "0.277": true,
+      "0.366": true,
+      "0.455": true,
+      "0.545": true,
+      "0.634": false,
+      "0.723": true,
+      "0.812": true,
+      "0.901": true,
+      "0.99": true
+     },
+     "question_prompt_tokens": 124994,
+     "first_question_ttft_s": 11.602
+    },
+    "256K": {
+     "questions": 12,
+     "correct": 10,
+     "empty_replies": 0,
+     "correct_by_depth": {
+      "0.01": true,
+      "0.099": true,
+      "0.188": false,
+      "0.277": true,
+      "0.366": true,
+      "0.455": true,
+      "0.545": true,
+      "0.634": false,
+      "0.723": true,
+      "0.812": true,
+      "0.901": true,
+      "0.99": true
+     },
+     "question_prompt_tokens": 250891,
+     "first_question_ttft_s": 23.808
+    },
+    "512K": {
+     "questions": 12,
+     "correct": 4,
+     "empty_replies": 0,
+     "correct_by_depth": {
+      "0.01": true,
+      "0.099": false,
+      "0.188": false,
+      "0.277": false,
+      "0.366": false,
+      "0.455": false,
+      "0.545": false,
+      "0.634": false,
+      "0.723": true,
+      "0.812": false,
+      "0.901": true,
+      "0.99": true
+     },
+     "question_prompt_tokens": 502709,
+     "first_question_ttft_s": 50.339
+    },
+    "1000K": {
+     "questions": 12,
+     "correct": 2,
+     "empty_replies": 0,
+     "correct_by_depth": {
+      "0.01": true,
+      "0.099": false,
+      "0.188": false,
+      "0.277": false,
+      "0.366": false,
+      "0.455": false,
+      "0.545": false,
+      "0.634": false,
+      "0.723": false,
+      "0.812": false,
+      "0.901": false,
+      "0.99": true
+     },
+     "question_prompt_tokens": 959668,
+     "first_question_ttft_s": 106.89
+    }
+   }
+  },
+  {
+   "block": "battery",
+   "arm": "hybrid, 2 cards, FP8 KV patched",
+   "engine": "vLLM 0.35.0rc1.dev267+g937ab3837",
+   "rep": 1,
+   "mode": "battery",
+   "reasoning_effort": "low",
+   "sizes": {
+    "128K": {
+     "questions": 12,
+     "correct": 12,
+     "empty_replies": 0,
+     "correct_by_depth": {
+      "0.01": true,
+      "0.099": true,
+      "0.188": true,
+      "0.277": true,
+      "0.366": true,
+      "0.455": true,
+      "0.545": true,
+      "0.634": true,
+      "0.723": true,
+      "0.812": true,
+      "0.901": true,
+      "0.99": true
+     },
+     "question_prompt_tokens": 124993,
+     "first_question_ttft_s": 16.592
+    },
+    "256K": {
+     "questions": 12,
+     "correct": 10,
+     "empty_replies": 0,
+     "correct_by_depth": {
+      "0.01": true,
+      "0.099": true,
+      "0.188": false,
+      "0.277": true,
+      "0.366": true,
+      "0.455": true,
+      "0.545": true,
+      "0.634": false,
+      "0.723": true,
+      "0.812": true,
+      "0.901": true,
+      "0.99": true
+     },
+     "question_prompt_tokens": 250890,
+     "first_question_ttft_s": 35.052
+    },
+    "512K": {
+     "questions": 12,
+     "correct": 5,
+     "empty_replies": 0,
+     "correct_by_depth": {
+      "0.01": true,
+      "0.099": true,
+      "0.188": false,
+      "0.277": false,
+      "0.366": false,
+      "0.455": false,
+      "0.545": false,
+      "0.634": false,
+      "0.723": true,
+      "0.812": false,
+      "0.901": true,
+      "0.99": true
+     },
+     "question_prompt_tokens": 502708,
+     "first_question_ttft_s": 77.001
+    },
+    "1000K": {
+     "questions": 12,
+     "correct": 2,
+     "empty_replies": 4,
+     "correct_by_depth": {
+      "0.01": true,
+      "0.099": false,
+      "0.188": false,
+      "0.277": false,
+      "0.366": false,
+      "0.455": false,
+      "0.545": false,
+      "0.634": false,
+      "0.723": false,
+      "0.812": false,
+      "0.901": false,
+      "0.99": true
+     },
+     "question_prompt_tokens": 959667,
+     "first_question_ttft_s": 171.081
+    }
+   }
+  },
+  {
+   "block": "battery",
+   "arm": "hybrid, 2 cards, FP8 KV patched",
+   "engine": "vLLM 0.35.0rc1.dev267+g937ab3837",
+   "rep": 2,
+   "mode": "battery",
+   "reasoning_effort": "low",
+   "sizes": {
+    "128K": {
+     "questions": 12,
+     "correct": 11,
+     "empty_replies": 0,
+     "correct_by_depth": {
+      "0.01": true,
+      "0.099": true,
+      "0.188": true,
+      "0.277": true,
+      "0.366": true,
+      "0.455": true,
+      "0.545": false,
+      "0.634": true,
+      "0.723": true,
+      "0.812": true,
+      "0.901": true,
+      "0.99": true
+     },
+     "question_prompt_tokens": 124993,
+     "first_question_ttft_s": 16.584
+    },
+    "256K": {
+     "questions": 12,
+     "correct": 10,
+     "empty_replies": 0,
+     "correct_by_depth": {
+      "0.01": true,
+      "0.099": true,
+      "0.188": false,
+      "0.277": true,
+      "0.366": true,
+      "0.455": true,
+      "0.545": true,
+      "0.634": false,
+      "0.723": true,
+      "0.812": true,
+      "0.901": true,
+      "0.99": true
+     },
+     "question_prompt_tokens": 250890,
+     "first_question_ttft_s": 35.027
+    },
+    "512K": {
+     "questions": 12,
+     "correct": 4,
+     "empty_replies": 0,
+     "correct_by_depth": {
+      "0.01": true,
+      "0.099": false,
+      "0.188": false,
+      "0.277": false,
+      "0.366": false,
+      "0.455": false,
+      "0.545": false,
+      "0.634": false,
+      "0.723": true,
+      "0.812": false,
+      "0.901": true,
+      "0.99": true
+     },
+     "question_prompt_tokens": 502708,
+     "first_question_ttft_s": 76.958
+    },
+    "1000K": {
+     "questions": 12,
+     "correct": 1,
+     "empty_replies": 3,
+     "correct_by_depth": {
+      "0.01": true,
+      "0.099": false,
+      "0.188": false,
+      "0.277": false,
+      "0.366": false,
+      "0.455": false,
+      "0.545": false,
+      "0.634": false,
+      "0.723": false,
+      "0.812": false,
+      "0.901": false,
+      "0.99": false
+     },
+     "question_prompt_tokens": 959667,
+     "first_question_ttft_s": 171.033
+    }
+   }
+  },
+  {
+   "block": "battery",
+   "arm": "hybrid, 2 cards, FP8 KV patched",
+   "engine": "vLLM 0.35.0rc1.dev267+g937ab3837",
+   "rep": 1,
+   "mode": "battery",
+   "reasoning_effort": "none",
+   "sizes": {
+    "128K": {
+     "questions": 12,
+     "correct": 11,
+     "empty_replies": 0,
+     "correct_by_depth": {
+      "0.01": true,
+      "0.099": true,
+      "0.188": true,
+      "0.277": true,
+      "0.366": true,
+      "0.455": true,
+      "0.545": false,
+      "0.634": true,
+      "0.723": true,
+      "0.812": true,
+      "0.901": true,
+      "0.99": true
+     },
+     "question_prompt_tokens": 124994,
+     "first_question_ttft_s": 16.378
+    },
+    "256K": {
+     "questions": 12,
+     "correct": 10,
+     "empty_replies": 0,
+     "correct_by_depth": {
+      "0.01": true,
+      "0.099": true,
+      "0.188": false,
+      "0.277": true,
+      "0.366": true,
+      "0.455": true,
+      "0.545": true,
+      "0.634": false,
+      "0.723": true,
+      "0.812": true,
+      "0.901": true,
+      "0.99": true
+     },
+     "question_prompt_tokens": 250891,
+     "first_question_ttft_s": 34.643
+    },
+    "512K": {
+     "questions": 12,
+     "correct": 4,
+     "empty_replies": 0,
+     "correct_by_depth": {
+      "0.01": true,
+      "0.099": false,
+      "0.188": false,
+      "0.277": false,
+      "0.366": false,
+      "0.455": false,
+      "0.545": false,
+      "0.634": false,
+      "0.723": true,
+      "0.812": false,
+      "0.901": true,
+      "0.99": true
+     },
+     "question_prompt_tokens": 502709,
+     "first_question_ttft_s": 76.539
+    },
+    "1000K": {
+     "questions": 12,
+     "correct": 2,
+     "empty_replies": 0,
+     "correct_by_depth": {
+      "0.01": true,
+      "0.099": false,
+      "0.188": false,
+      "0.277": false,
+      "0.366": false,
+      "0.455": false,
+      "0.545": false,
+      "0.634": false,
+      "0.723": false,
+      "0.812": false,
+      "0.901": false,
+      "0.99": true
+     },
+     "question_prompt_tokens": 959668,
+     "first_question_ttft_s": 170.415
+    }
+   }
+  },
+  {
+   "block": "battery",
+   "arm": "hybrid, 2 cards, FP8 KV patched",
+   "engine": "vLLM 0.35.0rc1.dev267+g937ab3837",
+   "rep": 2,
+   "mode": "battery",
+   "reasoning_effort": "none",
+   "sizes": {
+    "128K": {
+     "questions": 12,
+     "correct": 11,
+     "empty_replies": 0,
+     "correct_by_depth": {
+      "0.01": true,
+      "0.099": true,
+      "0.188": true,
+      "0.277": true,
+      "0.366": true,
+      "0.455": true,
+      "0.545": true,
+      "0.634": false,
+      "0.723": true,
+      "0.812": true,
+      "0.901": true,
+      "0.99": true
+     },
+     "question_prompt_tokens": 124994,
+     "first_question_ttft_s": 16.454
+    },
+    "256K": {
+     "questions": 12,
+     "correct": 11,
+     "empty_replies": 0,
+     "correct_by_depth": {
+      "0.01": true,
+      "0.099": true,
+      "0.188": true,
+      "0.277": true,
+      "0.366": true,
+      "0.455": true,
+      "0.545": true,
+      "0.634": false,
+      "0.723": true,
+      "0.812": true,
+      "0.901": true,
+      "0.99": true
+     },
+     "question_prompt_tokens": 250891,
+     "first_question_ttft_s": 34.77
+    },
+    "512K": {
+     "questions": 12,
+     "correct": 4,
+     "empty_replies": 0,
+     "correct_by_depth": {
+      "0.01": true,
+      "0.099": false,
+      "0.188": false,
+      "0.277": false,
+      "0.366": false,
+      "0.455": false,
+      "0.545": false,
+      "0.634": false,
+      "0.723": true,
+      "0.812": false,
+      "0.901": true,
+      "0.99": true
+     },
+     "question_prompt_tokens": 502709,
+     "first_question_ttft_s": 76.629
+    },
+    "1000K": {
+     "questions": 12,
+     "correct": 2,
+     "empty_replies": 0,
+     "correct_by_depth": {
+      "0.01": true,
+      "0.099": false,
+      "0.188": false,
+      "0.277": false,
+      "0.366": false,
+      "0.455": false,
+      "0.545": false,
+      "0.634": false,
+      "0.723": false,
+      "0.812": false,
+      "0.901": false,
+      "0.99": true
+     },
+     "question_prompt_tokens": 959668,
+     "first_question_ttft_s": 170.565
+    }
+   }
+  },
+  {
+   "block": "battery",
+   "arm": "hybrid, 4 cards, BF16 KV",
+   "engine": "vLLM 0.35.0rc1.dev267+g937ab3837",
+   "rep": 1,
+   "mode": "battery",
+   "reasoning_effort": "low",
+   "sizes": {
+    "128K": {
+     "questions": 12,
+     "correct": 11,
+     "empty_replies": 0,
+     "correct_by_depth": {
+      "0.01": true,
+      "0.099": true,
+      "0.188": true,
+      "0.277": true,
+      "0.366": true,
+      "0.455": true,
+      "0.545": false,
+      "0.634": true,
+      "0.723": true,
+      "0.812": true,
+      "0.901": true,
+      "0.99": true
+     },
+     "question_prompt_tokens": 124993,
+     "first_question_ttft_s": 11.666
+    },
+    "256K": {
+     "questions": 12,
+     "correct": 9,
+     "empty_replies": 0,
+     "correct_by_depth": {
+      "0.01": true,
+      "0.099": true,
+      "0.188": false,
+      "0.277": true,
+      "0.366": true,
+      "0.455": true,
+      "0.545": true,
+      "0.634": false,
+      "0.723": true,
+      "0.812": false,
+      "0.901": true,
+      "0.99": true
+     },
+     "question_prompt_tokens": 250890,
+     "first_question_ttft_s": 23.917
+    },
+    "512K": {
+     "questions": 12,
+     "correct": 4,
+     "empty_replies": 0,
+     "correct_by_depth": {
+      "0.01": true,
+      "0.099": false,
+      "0.188": false,
+      "0.277": false,
+      "0.366": false,
+      "0.455": false,
+      "0.545": false,
+      "0.634": false,
+      "0.723": true,
+      "0.812": false,
+      "0.901": true,
+      "0.99": true
+     },
+     "question_prompt_tokens": 502708,
+     "first_question_ttft_s": 50.61
+    },
+    "1000K": {
+     "questions": 12,
+     "correct": 2,
+     "empty_replies": 5,
+     "correct_by_depth": {
+      "0.01": true,
+      "0.099": false,
+      "0.188": false,
+      "0.277": false,
+      "0.366": false,
+      "0.455": false,
+      "0.545": false,
+      "0.634": false,
+      "0.723": false,
+      "0.812": false,
+      "0.901": false,
+      "0.99": true
+     },
+     "question_prompt_tokens": 959667,
+     "first_question_ttft_s": 107.26
+    }
+   }
+  },
+  {
+   "block": "battery",
+   "arm": "hybrid, 4 cards, BF16 KV",
+   "engine": "vLLM 0.35.0rc1.dev267+g937ab3837",
+   "rep": 2,
+   "mode": "battery",
+   "reasoning_effort": "low",
+   "sizes": {
+    "128K": {
+     "questions": 12,
+     "correct": 11,
+     "empty_replies": 0,
+     "correct_by_depth": {
+      "0.01": true,
+      "0.099": true,
+      "0.188": true,
+      "0.277": true,
+      "0.366": true,
+      "0.455": true,
+      "0.545": true,
+      "0.634": true,
+      "0.723": true,
+      "0.812": false,
+      "0.901": true,
+      "0.99": true
+     },
+     "question_prompt_tokens": 124993,
+     "first_question_ttft_s": 11.66
+    },
+    "256K": {
+     "questions": 12,
+     "correct": 10,
+     "empty_replies": 0,
+     "correct_by_depth": {
+      "0.01": true,
+      "0.099": true,
+      "0.188": false,
+      "0.277": true,
+      "0.366": true,
+      "0.455": true,
+      "0.545": true,
+      "0.634": false,
+      "0.723": true,
+      "0.812": true,
+      "0.901": true,
+      "0.99": true
+     },
+     "question_prompt_tokens": 250890,
+     "first_question_ttft_s": 23.899
+    },
+    "512K": {
+     "questions": 12,
+     "correct": 6,
+     "empty_replies": 0,
+     "correct_by_depth": {
+      "0.01": true,
+      "0.099": true,
+      "0.188": false,
+      "0.277": false,
+      "0.366": false,
+      "0.455": false,
+      "0.545": true,
+      "0.634": false,
+      "0.723": true,
+      "0.812": false,
+      "0.901": true,
+      "0.99": true
+     },
+     "question_prompt_tokens": 502708,
+     "first_question_ttft_s": 51.135
+    },
+    "1000K": {
+     "questions": 12,
+     "correct": 1,
+     "empty_replies": 0,
+     "correct_by_depth": {
+      "0.01": true,
+      "0.099": false,
+      "0.188": false,
+      "0.277": false,
+      "0.366": false,
+      "0.455": false,
+      "0.545": false,
+      "0.634": false,
+      "0.723": false,
+      "0.812": false,
+      "0.901": false,
+      "0.99": false
+     },
+     "question_prompt_tokens": 959667,
+     "first_question_ttft_s": 107.307
+    }
+   }
+  },
+  {
+   "block": "battery",
+   "arm": "hybrid, 4 cards, BF16 KV",
+   "engine": "vLLM 0.35.0rc1.dev267+g937ab3837",
+   "rep": 1,
+   "mode": "battery",
+   "reasoning_effort": "none",
+   "sizes": {
+    "128K": {
+     "questions": 12,
+     "correct": 11,
+     "empty_replies": 0,
+     "correct_by_depth": {
+      "0.01": true,
+      "0.099": true,
+      "0.188": true,
+      "0.277": true,
+      "0.366": true,
+      "0.455": true,
+      "0.545": false,
+      "0.634": true,
+      "0.723": true,
+      "0.812": true,
+      "0.901": true,
+      "0.99": true
+     },
+     "question_prompt_tokens": 124994,
+     "first_question_ttft_s": 11.517
+    },
+    "256K": {
+     "questions": 12,
+     "correct": 9,
+     "empty_replies": 0,
+     "correct_by_depth": {
+      "0.01": true,
+      "0.099": true,
+      "0.188": false,
+      "0.277": true,
+      "0.366": true,
+      "0.455": true,
+      "0.545": true,
+      "0.634": false,
+      "0.723": true,
+      "0.812": false,
+      "0.901": true,
+      "0.99": true
+     },
+     "question_prompt_tokens": 250891,
+     "first_question_ttft_s": 23.613
+    },
+    "512K": {
+     "questions": 12,
+     "correct": 4,
+     "empty_replies": 0,
+     "correct_by_depth": {
+      "0.01": true,
+      "0.099": false,
+      "0.188": false,
+      "0.277": false,
+      "0.366": false,
+      "0.455": false,
+      "0.545": false,
+      "0.634": false,
+      "0.723": true,
+      "0.812": false,
+      "0.901": true,
+      "0.99": true
+     },
+     "question_prompt_tokens": 502709,
+     "first_question_ttft_s": 50.33
+    },
+    "1000K": {
+     "questions": 12,
+     "correct": 2,
+     "empty_replies": 0,
+     "correct_by_depth": {
+      "0.01": true,
+      "0.099": false,
+      "0.188": false,
+      "0.277": false,
+      "0.366": false,
+      "0.455": false,
+      "0.545": false,
+      "0.634": false,
+      "0.723": false,
+      "0.812": false,
+      "0.901": false,
+      "0.99": true
+     },
+     "question_prompt_tokens": 959668,
+     "first_question_ttft_s": 106.997
+    }
+   }
+  },
+  {
+   "block": "battery",
+   "arm": "hybrid, 4 cards, BF16 KV",
+   "engine": "vLLM 0.35.0rc1.dev267+g937ab3837",
+   "rep": 2,
+   "mode": "battery",
+   "reasoning_effort": "none",
+   "sizes": {
+    "128K": {
+     "questions": 12,
+     "correct": 12,
+     "empty_replies": 0,
+     "correct_by_depth": {
+      "0.01": true,
+      "0.099": true,
+      "0.188": true,
+      "0.277": true,
+      "0.366": true,
+      "0.455": true,
+      "0.545": true,
+      "0.634": true,
+      "0.723": true,
+      "0.812": true,
+      "0.901": true,
+      "0.99": true
+     },
+     "question_prompt_tokens": 124994,
+     "first_question_ttft_s": 11.501
+    },
+    "256K": {
+     "questions": 12,
+     "correct": 10,
+     "empty_replies": 0,
+     "correct_by_depth": {
+      "0.01": true,
+      "0.099": true,
+      "0.188": false,
+      "0.277": true,
+      "0.366": true,
+      "0.455": true,
+      "0.545": true,
+      "0.634": false,
+      "0.723": true,
+      "0.812": true,
+      "0.901": true,
+      "0.99": true
+     },
+     "question_prompt_tokens": 250891,
+     "first_question_ttft_s": 23.57
+    },
+    "512K": {
+     "questions": 12,
+     "correct": 4,
+     "empty_replies": 0,
+     "correct_by_depth": {
+      "0.01": true,
+      "0.099": false,
+      "0.188": false,
+      "0.277": false,
+      "0.366": false,
+      "0.455": false,
+      "0.545": false,
+      "0.634": false,
+      "0.723": true,
+      "0.812": false,
+      "0.901": true,
+      "0.99": true
+     },
+     "question_prompt_tokens": 502709,
+     "first_question_ttft_s": 50.268
+    },
+    "1000K": {
+     "questions": 12,
+     "correct": 2,
+     "empty_replies": 0,
+     "correct_by_depth": {
+      "0.01": true,
+      "0.099": false,
+      "0.188": false,
+      "0.277": false,
+      "0.366": false,
+      "0.455": false,
+      "0.545": false,
+      "0.634": false,
+      "0.723": false,
+      "0.812": false,
+      "0.901": false,
+      "0.99": true
+     },
+     "question_prompt_tokens": 959668,
+     "first_question_ttft_s": 106.826
+    }
+   }
+  },
+  {
+   "block": "battery",
+   "arm": "hybrid, 4 cards, FP8 KV patched",
+   "engine": "vLLM 0.35.0rc1.dev267+g937ab3837",
+   "rep": 1,
+   "mode": "battery",
+   "reasoning_effort": "low",
+   "sizes": {
+    "128K": {
+     "questions": 12,
+     "correct": 11,
+     "empty_replies": 0,
+     "correct_by_depth": {
+      "0.01": true,
+      "0.099": true,
+      "0.188": true,
+      "0.277": true,
+      "0.366": true,
+      "0.455": true,
+      "0.545": false,
+      "0.634": true,
+      "0.723": true,
+      "0.812": true,
+      "0.901": true,
+      "0.99": true
+     },
+     "question_prompt_tokens": 124993,
+     "first_question_ttft_s": 11.52
+    },
+    "256K": {
+     "questions": 12,
+     "correct": 10,
+     "empty_replies": 0,
+     "correct_by_depth": {
+      "0.01": true,
+      "0.099": true,
+      "0.188": false,
+      "0.277": true,
+      "0.366": true,
+      "0.455": true,
+      "0.545": true,
+      "0.634": false,
+      "0.723": true,
+      "0.812": true,
+      "0.901": true,
+      "0.99": true
+     },
+     "question_prompt_tokens": 250890,
+     "first_question_ttft_s": 23.643
+    },
+    "512K": {
+     "questions": 12,
+     "correct": 5,
+     "empty_replies": 0,
+     "correct_by_depth": {
+      "0.01": true,
+      "0.099": true,
+      "0.188": false,
+      "0.277": false,
+      "0.366": false,
+      "0.455": false,
+      "0.545": false,
+      "0.634": false,
+      "0.723": true,
+      "0.812": false,
+      "0.901": true,
+      "0.99": true
+     },
+     "question_prompt_tokens": 502708,
+     "first_question_ttft_s": 49.727
+    },
+    "1000K": {
+     "questions": 12,
+     "correct": 2,
+     "empty_replies": 5,
+     "correct_by_depth": {
+      "0.01": true,
+      "0.099": false,
+      "0.188": false,
+      "0.277": false,
+      "0.366": false,
+      "0.455": false,
+      "0.545": false,
+      "0.634": false,
+      "0.723": false,
+      "0.812": false,
+      "0.901": false,
+      "0.99": true
+     },
+     "question_prompt_tokens": 959667,
+     "first_question_ttft_s": 105.383
+    }
+   }
+  },
+  {
+   "block": "battery",
+   "arm": "hybrid, 4 cards, FP8 KV patched",
+   "engine": "vLLM 0.35.0rc1.dev267+g937ab3837",
+   "rep": 2,
+   "mode": "battery",
+   "reasoning_effort": "low",
+   "sizes": {
+    "128K": {
+     "questions": 12,
+     "correct": 11,
+     "empty_replies": 0,
+     "correct_by_depth": {
+      "0.01": true,
+      "0.099": true,
+      "0.188": true,
+      "0.277": true,
+      "0.366": true,
+      "0.455": true,
+      "0.545": false,
+      "0.634": true,
+      "0.723": true,
+      "0.812": true,
+      "0.901": true,
+      "0.99": true
+     },
+     "question_prompt_tokens": 124993,
+     "first_question_ttft_s": 11.546
+    },
+    "256K": {
+     "questions": 12,
+     "correct": 10,
+     "empty_replies": 0,
+     "correct_by_depth": {
+      "0.01": true,
+      "0.099": true,
+      "0.188": false,
+      "0.277": true,
+      "0.366": true,
+      "0.455": true,
+      "0.545": true,
+      "0.634": false,
+      "0.723": true,
+      "0.812": true,
+      "0.901": true,
+      "0.99": true
+     },
+     "question_prompt_tokens": 250890,
+     "first_question_ttft_s": 23.697
+    },
+    "512K": {
+     "questions": 12,
+     "correct": 5,
+     "empty_replies": 0,
+     "correct_by_depth": {
+      "0.01": true,
+      "0.099": true,
+      "0.188": false,
+      "0.277": false,
+      "0.366": false,
+      "0.455": false,
+      "0.545": false,
+      "0.634": false,
+      "0.723": true,
+      "0.812": false,
+      "0.901": true,
+      "0.99": true
+     },
+     "question_prompt_tokens": 502708,
+     "first_question_ttft_s": 49.873
+    },
+    "1000K": {
+     "questions": 12,
+     "correct": 1,
+     "empty_replies": 4,
+     "correct_by_depth": {
+      "0.01": true,
+      "0.099": false,
+      "0.188": false,
+      "0.277": false,
+      "0.366": false,
+      "0.455": false,
+      "0.545": false,
+      "0.634": false,
+      "0.723": false,
+      "0.812": false,
+      "0.901": false,
+      "0.99": false
+     },
+     "question_prompt_tokens": 959667,
+     "first_question_ttft_s": 105.668
+    }
+   }
+  },
+  {
+   "block": "battery",
+   "arm": "hybrid, 4 cards, FP8 KV patched",
+   "engine": "vLLM 0.35.0rc1.dev267+g937ab3837",
+   "rep": 1,
+   "mode": "battery",
+   "reasoning_effort": "none",
+   "sizes": {
+    "128K": {
+     "questions": 12,
+     "correct": 12,
+     "empty_replies": 0,
+     "correct_by_depth": {
+      "0.01": true,
+      "0.099": true,
+      "0.188": true,
+      "0.277": true,
+      "0.366": true,
+      "0.455": true,
+      "0.545": true,
+      "0.634": true,
+      "0.723": true,
+      "0.812": true,
+      "0.901": true,
+      "0.99": true
+     },
+     "question_prompt_tokens": 124994,
+     "first_question_ttft_s": 11.348
+    },
+    "256K": {
+     "questions": 12,
+     "correct": 11,
+     "empty_replies": 0,
+     "correct_by_depth": {
+      "0.01": true,
+      "0.099": true,
+      "0.188": true,
+      "0.277": true,
+      "0.366": true,
+      "0.455": true,
+      "0.545": true,
+      "0.634": false,
+      "0.723": true,
+      "0.812": true,
+      "0.901": true,
+      "0.99": true
+     },
+     "question_prompt_tokens": 250891,
+     "first_question_ttft_s": 23.324
+    },
+    "512K": {
+     "questions": 12,
+     "correct": 4,
+     "empty_replies": 0,
+     "correct_by_depth": {
+      "0.01": true,
+      "0.099": false,
+      "0.188": false,
+      "0.277": false,
+      "0.366": false,
+      "0.455": false,
+      "0.545": false,
+      "0.634": false,
+      "0.723": true,
+      "0.812": false,
+      "0.901": true,
+      "0.99": true
+     },
+     "question_prompt_tokens": 502709,
+     "first_question_ttft_s": 49.369
+    },
+    "1000K": {
+     "questions": 12,
+     "correct": 2,
+     "empty_replies": 0,
+     "correct_by_depth": {
+      "0.01": true,
+      "0.099": false,
+      "0.188": false,
+      "0.277": false,
+      "0.366": false,
+      "0.455": false,
+      "0.545": false,
+      "0.634": false,
+      "0.723": false,
+      "0.812": false,
+      "0.901": false,
+      "0.99": true
+     },
+     "question_prompt_tokens": 959668,
+     "first_question_ttft_s": 104.957
+    }
+   }
+  },
+  {
+   "block": "battery",
+   "arm": "hybrid, 4 cards, FP8 KV patched",
+   "engine": "vLLM 0.35.0rc1.dev267+g937ab3837",
+   "rep": 2,
+   "mode": "battery",
+   "reasoning_effort": "none",
+   "sizes": {
+    "128K": {
+     "questions": 12,
+     "correct": 12,
+     "empty_replies": 0,
+     "correct_by_depth": {
+      "0.01": true,
+      "0.099": true,
+      "0.188": true,
+      "0.277": true,
+      "0.366": true,
+      "0.455": true,
+      "0.545": true,
+      "0.634": true,
+      "0.723": true,
+      "0.812": true,
+      "0.901": true,
+      "0.99": true
+     },
+     "question_prompt_tokens": 124994,
+     "first_question_ttft_s": 11.356
+    },
+    "256K": {
+     "questions": 12,
+     "correct": 11,
+     "empty_replies": 0,
+     "correct_by_depth": {
+      "0.01": true,
+      "0.099": true,
+      "0.188": true,
+      "0.277": true,
+      "0.366": true,
+      "0.455": true,
+      "0.545": true,
+      "0.634": false,
+      "0.723": true,
+      "0.812": true,
+      "0.901": true,
+      "0.99": true
+     },
+     "question_prompt_tokens": 250891,
+     "first_question_ttft_s": 23.322
+    },
+    "512K": {
+     "questions": 12,
+     "correct": 4,
+     "empty_replies": 0,
+     "correct_by_depth": {
+      "0.01": true,
+      "0.099": false,
+      "0.188": false,
+      "0.277": false,
+      "0.366": false,
+      "0.455": false,
+      "0.545": false,
+      "0.634": false,
+      "0.723": true,
+      "0.812": false,
+      "0.901": true,
+      "0.99": true
+     },
+     "question_prompt_tokens": 502709,
+     "first_question_ttft_s": 49.412
+    },
+    "1000K": {
+     "questions": 12,
+     "correct": 2,
+     "empty_replies": 0,
+     "correct_by_depth": {
+      "0.01": true,
+      "0.099": false,
+      "0.188": false,
+      "0.277": false,
+      "0.366": false,
+      "0.455": false,
+      "0.545": false,
+      "0.634": false,
+      "0.723": false,
+      "0.812": false,
+      "0.901": false,
+      "0.99": true
+     },
+     "question_prompt_tokens": 959668,
+     "first_question_ttft_s": 104.991
+    }
+   }
+  },
+  {
+   "block": "battery",
+   "arm": "hybrid, 4 cards, FP8 KV stock",
+   "engine": "vLLM 0.35.0rc1.dev267+g937ab3837",
+   "rep": 1,
+   "mode": "battery",
+   "reasoning_effort": "low",
+   "sizes": {
+    "128K": {
+     "questions": 12,
+     "correct": 11,
+     "empty_replies": 0,
+     "correct_by_depth": {
+      "0.01": true,
+      "0.099": true,
+      "0.188": true,
+      "0.277": true,
+      "0.366": true,
+      "0.455": true,
+      "0.545": false,
+      "0.634": true,
+      "0.723": true,
+      "0.812": true,
+      "0.901": true,
+      "0.99": true
+     },
+     "question_prompt_tokens": 124993,
+     "first_question_ttft_s": 11.596
+    },
+    "256K": {
+     "questions": 12,
+     "correct": 10,
+     "empty_replies": 0,
+     "correct_by_depth": {
+      "0.01": true,
+      "0.099": true,
+      "0.188": false,
+      "0.277": true,
+      "0.366": true,
+      "0.455": true,
+      "0.545": true,
+      "0.634": false,
+      "0.723": true,
+      "0.812": true,
+      "0.901": true,
+      "0.99": true
+     },
+     "question_prompt_tokens": 250890,
+     "first_question_ttft_s": 23.721
+    },
+    "512K": {
+     "questions": 12,
+     "correct": 6,
+     "empty_replies": 0,
+     "correct_by_depth": {
+      "0.01": true,
+      "0.099": true,
+      "0.188": false,
+      "0.277": false,
+      "0.366": false,
+      "0.455": true,
+      "0.545": false,
+      "0.634": false,
+      "0.723": true,
+      "0.812": false,
+      "0.901": true,
+      "0.99": true
+     },
+     "question_prompt_tokens": 502708,
+     "first_question_ttft_s": 50.145
+    },
+    "1000K": {
+     "questions": 12,
+     "correct": 2,
+     "empty_replies": 4,
+     "correct_by_depth": {
+      "0.01": true,
+      "0.099": false,
+      "0.188": false,
+      "0.277": false,
+      "0.366": false,
+      "0.455": false,
+      "0.545": false,
+      "0.634": false,
+      "0.723": false,
+      "0.812": false,
+      "0.901": false,
+      "0.99": true
+     },
+     "question_prompt_tokens": 959667,
+     "first_question_ttft_s": 105.804
+    }
+   }
+  },
+  {
+   "block": "battery",
+   "arm": "hybrid, 4 cards, FP8 KV stock",
+   "engine": "vLLM 0.35.0rc1.dev267+g937ab3837",
+   "rep": 2,
+   "mode": "battery",
+   "reasoning_effort": "low",
+   "sizes": {
+    "128K": {
+     "questions": 12,
+     "correct": 11,
+     "empty_replies": 0,
+     "correct_by_depth": {
+      "0.01": true,
+      "0.099": true,
+      "0.188": true,
+      "0.277": true,
+      "0.366": true,
+      "0.455": true,
+      "0.545": true,
+      "0.634": true,
+      "0.723": true,
+      "0.812": false,
+      "0.901": true,
+      "0.99": true
+     },
+     "question_prompt_tokens": 124993,
+     "first_question_ttft_s": 11.562
+    },
+    "256K": {
+     "questions": 12,
+     "correct": 8,
+     "empty_replies": 1,
+     "correct_by_depth": {
+      "0.01": true,
+      "0.099": true,
+      "0.188": false,
+      "0.277": false,
+      "0.366": true,
+      "0.455": true,
+      "0.545": true,
+      "0.634": false,
+      "0.723": true,
+      "0.812": false,
+      "0.901": true,
+      "0.99": true
+     },
+     "question_prompt_tokens": 250890,
+     "first_question_ttft_s": 23.678
+    },
+    "512K": {
+     "questions": 12,
+     "correct": 5,
+     "empty_replies": 0,
+     "correct_by_depth": {
+      "0.01": true,
+      "0.099": true,
+      "0.188": false,
+      "0.277": false,
+      "0.366": false,
+      "0.455": false,
+      "0.545": false,
+      "0.634": false,
+      "0.723": true,
+      "0.812": false,
+      "0.901": true,
+      "0.99": true
+     },
+     "question_prompt_tokens": 502708,
+     "first_question_ttft_s": 49.793
+    },
+    "1000K": {
+     "questions": 12,
+     "correct": 2,
+     "empty_replies": 3,
+     "correct_by_depth": {
+      "0.01": true,
+      "0.099": false,
+      "0.188": false,
+      "0.277": false,
+      "0.366": false,
+      "0.455": false,
+      "0.545": false,
+      "0.634": false,
+      "0.723": false,
+      "0.812": false,
+      "0.901": false,
+      "0.99": true
+     },
+     "question_prompt_tokens": 959667,
+     "first_question_ttft_s": 105.836
+    }
+   }
+  },
+  {
+   "block": "battery",
+   "arm": "hybrid, 4 cards, FP8 KV stock",
+   "engine": "vLLM 0.35.0rc1.dev267+g937ab3837",
+   "rep": 1,
+   "mode": "battery",
+   "reasoning_effort": "none",
+   "sizes": {
+    "128K": {
+     "questions": 12,
+     "correct": 12,
+     "empty_replies": 0,
+     "correct_by_depth": {
+      "0.01": true,
+      "0.099": true,
+      "0.188": true,
+      "0.277": true,
+      "0.366": true,
+      "0.455": true,
+      "0.545": true,
+      "0.634": true,
+      "0.723": true,
+      "0.812": true,
+      "0.901": true,
+      "0.99": true
+     },
+     "question_prompt_tokens": 124994,
+     "first_question_ttft_s": 11.383
+    },
+    "256K": {
+     "questions": 12,
+     "correct": 10,
+     "empty_replies": 0,
+     "correct_by_depth": {
+      "0.01": true,
+      "0.099": true,
+      "0.188": true,
+      "0.277": true,
+      "0.366": true,
+      "0.455": true,
+      "0.545": true,
+      "0.634": false,
+      "0.723": true,
+      "0.812": false,
+      "0.901": true,
+      "0.99": true
+     },
+     "question_prompt_tokens": 250891,
+     "first_question_ttft_s": 23.329
+    },
+    "512K": {
+     "questions": 12,
+     "correct": 4,
+     "empty_replies": 0,
+     "correct_by_depth": {
+      "0.01": true,
+      "0.099": false,
+      "0.188": false,
+      "0.277": false,
+      "0.366": false,
+      "0.455": false,
+      "0.545": false,
+      "0.634": false,
+      "0.723": true,
+      "0.812": false,
+      "0.901": true,
+      "0.99": true
+     },
+     "question_prompt_tokens": 502709,
+     "first_question_ttft_s": 49.428
+    },
+    "1000K": {
+     "questions": 12,
+     "correct": 2,
+     "empty_replies": 0,
+     "correct_by_depth": {
+      "0.01": true,
+      "0.099": false,
+      "0.188": false,
+      "0.277": false,
+      "0.366": false,
+      "0.455": false,
+      "0.545": false,
+      "0.634": false,
+      "0.723": false,
+      "0.812": false,
+      "0.901": false,
+      "0.99": true
+     },
+     "question_prompt_tokens": 959668,
+     "first_question_ttft_s": 105.174
+    }
+   }
+  },
+  {
+   "block": "battery",
+   "arm": "hybrid, 4 cards, FP8 KV stock",
+   "engine": "vLLM 0.35.0rc1.dev267+g937ab3837",
+   "rep": 2,
+   "mode": "battery",
+   "reasoning_effort": "none",
+   "sizes": {
+    "128K": {
+     "questions": 12,
+     "correct": 11,
+     "empty_replies": 0,
+     "correct_by_depth": {
+      "0.01": true,
+      "0.099": true,
+      "0.188": true,
+      "0.277": true,
+      "0.366": true,
+      "0.455": true,
+      "0.545": true,
+      "0.634": false,
+      "0.723": true,
+      "0.812": true,
+      "0.901": true,
+      "0.99": true
+     },
+     "question_prompt_tokens": 124994,
+     "first_question_ttft_s": 11.411
+    },
+    "256K": {
+     "questions": 12,
+     "correct": 10,
+     "empty_replies": 0,
+     "correct_by_depth": {
+      "0.01": true,
+      "0.099": true,
+      "0.188": true,
+      "0.277": true,
+      "0.366": true,
+      "0.455": true,
+      "0.545": true,
+      "0.634": false,
+      "0.723": true,
+      "0.812": false,
+      "0.901": true,
+      "0.99": true
+     },
+     "question_prompt_tokens": 250891,
+     "first_question_ttft_s": 23.379
+    },
+    "512K": {
+     "questions": 12,
+     "correct": 4,
+     "empty_replies": 0,
+     "correct_by_depth": {
+      "0.01": true,
+      "0.099": false,
+      "0.188": false,
+      "0.277": false,
+      "0.366": false,
+      "0.455": false,
+      "0.545": false,
+      "0.634": false,
+      "0.723": true,
+      "0.812": false,
+      "0.901": true,
+      "0.99": true
+     },
+     "question_prompt_tokens": 502709,
+     "first_question_ttft_s": 49.487
+    },
+    "1000K": {
+     "questions": 12,
+     "correct": 1,
+     "empty_replies": 0,
+     "correct_by_depth": {
+      "0.01": true,
+      "0.099": false,
+      "0.188": false,
+      "0.277": false,
+      "0.366": false,
+      "0.455": false,
+      "0.545": false,
+      "0.634": false,
+      "0.723": false,
+      "0.812": false,
+      "0.901": false,
+      "0.99": false
+     },
+     "question_prompt_tokens": 959668,
+     "first_question_ttft_s": 105.352
+    }
+   }
+  },
+  {
+   "block": "same-boot cross-check",
+   "arm": "official FP8, 4 cards, FP8 KV patched, MTP=2",
+   "engine": "vLLM 0.35.0rc1.dev267+g937ab3837",
+   "rep": 1,
+   "mode": "battery",
+   "reasoning_effort": "none",
+   "sizes": {
+    "128K": {
+     "questions": 12,
+     "correct": 12,
+     "empty_replies": 0,
+     "correct_by_depth": {
+      "0.01": true,
+      "0.099": true,
+      "0.188": true,
+      "0.277": true,
+      "0.366": true,
+      "0.455": true,
+      "0.545": true,
+      "0.634": true,
+      "0.723": true,
+      "0.812": true,
+      "0.901": true,
+      "0.99": true
+     },
+     "question_prompt_tokens": 124994,
+     "first_question_ttft_s": 11.588
+    },
+    "256K": {
+     "questions": 12,
+     "correct": 11,
+     "empty_replies": 0,
+     "correct_by_depth": {
+      "0.01": true,
+      "0.099": true,
+      "0.188": true,
+      "0.277": true,
+      "0.366": true,
+      "0.455": true,
+      "0.545": true,
+      "0.634": false,
+      "0.723": true,
+      "0.812": true,
+      "0.901": true,
+      "0.99": true
+     },
+     "question_prompt_tokens": 250891,
+     "first_question_ttft_s": 23.74
+    },
+    "512K": {
+     "questions": 12,
+     "correct": 4,
+     "empty_replies": 0,
+     "correct_by_depth": {
+      "0.01": true,
+      "0.099": false,
+      "0.188": false,
+      "0.277": false,
+      "0.366": false,
+      "0.455": false,
+      "0.545": false,
+      "0.634": false,
+      "0.723": true,
+      "0.812": false,
+      "0.901": true,
+      "0.99": true
+     },
+     "question_prompt_tokens": 502709,
+     "first_question_ttft_s": 50.317
+    },
+    "1000K": {
+     "questions": 12,
+     "correct": 2,
+     "empty_replies": 0,
+     "correct_by_depth": {
+      "0.01": true,
+      "0.099": false,
+      "0.188": false,
+      "0.277": false,
+      "0.366": false,
+      "0.455": false,
+      "0.545": false,
+      "0.634": false,
+      "0.723": false,
+      "0.812": false,
+      "0.901": false,
+      "0.99": true
+     },
+     "question_prompt_tokens": 959668,
+     "first_question_ttft_s": 106.533
+    }
+   }
+  },
+  {
+   "block": "Merlin (vLLM fork)",
+   "arm": "halt95's W4A16 checkpoint on Merlin 3.0.2.4, 4 cards without P2P, FP8 KV, MTP=3",
+   "engine": "Merlin 3.0.2.4",
+   "rep": 1,
+   "mode": "degraus",
+   "reasoning_effort": "none",
+   "sizes": {
+    "128K": {
+     "questions": 12,
+     "correct": 12,
+     "empty_replies": 0,
+     "correct_by_depth": {
+      "0.01": true,
+      "0.099": true,
+      "0.188": true,
+      "0.277": true,
+      "0.366": true,
+      "0.455": true,
+      "0.545": true,
+      "0.634": true,
+      "0.723": true,
+      "0.812": true,
+      "0.901": true,
+      "0.99": true
+     },
+     "step_prompt_tokens": 124977,
+     "step_ttft_s": 14.107,
+     "step_decode_tok_s": 122.16,
+     "step_completion_tokens": 256,
+     "question_prompt_tokens": 124994,
+     "first_question_ttft_s": 0.678
+    },
+    "256K": {
+     "questions": 12,
+     "correct": 11,
+     "empty_replies": 0,
+     "correct_by_depth": {
+      "0.01": true,
+      "0.099": true,
+      "0.188": true,
+      "0.277": false,
+      "0.366": true,
+      "0.455": true,
+      "0.545": true,
+      "0.634": true,
+      "0.723": true,
+      "0.812": true,
+      "0.901": true,
+      "0.99": true
+     },
+     "step_prompt_tokens": 250874,
+     "step_ttft_s": 15.182,
+     "step_decode_tok_s": 127.88,
+     "step_completion_tokens": 256,
+     "question_prompt_tokens": 250891,
+     "first_question_ttft_s": 1.236
+    },
+    "512K": {
+     "questions": 12,
+     "correct": 5,
+     "empty_replies": 0,
+     "correct_by_depth": {
+      "0.01": true,
+      "0.099": true,
+      "0.188": false,
+      "0.277": false,
+      "0.366": true,
+      "0.455": false,
+      "0.545": false,
+      "0.634": false,
+      "0.723": true,
+      "0.812": false,
+      "0.901": true,
+      "0.99": false
+     },
+     "step_prompt_tokens": 502692,
+     "step_ttft_s": 32.841,
+     "step_decode_tok_s": 132.46,
+     "step_completion_tokens": 256,
+     "question_prompt_tokens": 502709,
+     "first_question_ttft_s": 2.159
+    },
+    "1000K": {
+     "questions": 12,
+     "correct": 2,
+     "empty_replies": 0,
+     "correct_by_depth": {
+      "0.01": false,
+      "0.099": false,
+      "0.188": false,
+      "0.277": true,
+      "0.366": false,
+      "0.455": false,
+      "0.545": false,
+      "0.634": false,
+      "0.723": false,
+      "0.812": false,
+      "0.901": false,
+      "0.99": true
+     },
+     "step_prompt_tokens": 959651,
+     "step_ttft_s": 69.101,
+     "step_decode_tok_s": 135.9,
+     "step_completion_tokens": 256,
+     "question_prompt_tokens": 959668,
+     "first_question_ttft_s": 3.703
+    }
+   }
+  }
+ ],
+ "battery_correct_by_depth_all_20_passes": {
+  "128K": {
+   "0.01": 20,
+   "0.099": 20,
+   "0.188": 20,
+   "0.277": 20,
+   "0.366": 20,
+   "0.455": 20,
+   "0.545": 10,
+   "0.634": 16,
+   "0.723": 20,
+   "0.812": 17,
+   "0.901": 20,
+   "0.99": 20
+  },
+  "256K": {
+   "0.01": 20,
+   "0.099": 20,
+   "0.188": 7,
+   "0.277": 19,
+   "0.366": 20,
+   "0.455": 20,
+   "0.545": 20,
+   "0.634": 0,
+   "0.723": 20,
+   "0.812": 15,
+   "0.901": 20,
+   "0.99": 20
+  },
+  "512K": {
+   "0.01": 20,
+   "0.099": 7,
+   "0.188": 0,
+   "0.277": 0,
+   "0.366": 0,
+   "0.455": 1,
+   "0.545": 1,
+   "0.634": 0,
+   "0.723": 20,
+   "0.812": 0,
+   "0.901": 20,
+   "0.99": 20
+  },
+  "1000K": {
+   "0.01": 20,
+   "0.099": 0,
+   "0.188": 0,
+   "0.277": 0,
+   "0.366": 0,
+   "0.455": 0,
+   "0.545": 0,
+   "0.634": 0,
+   "0.723": 0,
+   "0.812": 0,
+   "0.901": 0,
+   "0.99": 15
+  }
+ },
+ "third_party_needle_same_boot": [
+  {
+   "target_tokens": 250000,
+   "prompt_tokens": 250279,
+   "wall_s": 24.04,
+   "recall": "3/3"
+  },
+  {
+   "target_tokens": 420000,
+   "prompt_tokens": 420479,
+   "wall_s": 41.92,
+   "recall": "3/3"
+  },
+  {
+   "target_tokens": 500000,
+   "prompt_tokens": 500576,
+   "wall_s": 48.61,
+   "recall": "3/3"
+  },
+  {
+   "target_tokens": 900000,
+   "prompt_tokens": 900868,
+   "wall_s": 96.25,
+   "recall": "3/3"
+  }
+ ]
+}

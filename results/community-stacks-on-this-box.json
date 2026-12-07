@@ -1,0 +1,572 @@
+{
+ "description": "Two community stacks run on this box on 2026-12-07. Not paired with the other results files: different engine builds, checkpoints and, for the first stack, a different measurement client. Numbers are this box's; the published numbers quoted are the authors'.",
+ "lulakien_stack": {
+  "source": "https://github.com/lulakien/qwen4-35b-a3b-2x3090 at commit 40e5cb2",
+  "engine": "vllm/vllm-openai container image pinned by the repository (vLLM build f247de72), not the vLLM pin of this repository",
+  "checkpoint": "the repository's W4A16 RTN checkpoint; DFlash2 drafter for the agent profile (https://huggingface.co/RadixArk/Qwen4-35B-A3B-Dflash2)",
+  "setup_here": "GPU 2 + GPU 3, TP2, 262,144-token context, utilization 0.94, one boot per arm, the repository's own bench suite (bench/run_suite.sh)",
+  "author_setup_per_readme": "two RTX 3090 on PCIe 4.0 x8 / x8, no NVLink, no P2P, power-capped at 280 W",
+  "author_published_greedy_tok_s": {
+   "stock MTP=1": {
+    "prose_c1": 180,
+    "code_c1": 203,
+    "prose_c4": 536,
+    "code_c4": 617,
+    "cold_prefill_64k": 7278
+   },
+   "general": {
+    "prose_c1": 303,
+    "code_c1": 382,
+    "prose_c4": 763,
+    "code_c4": 913,
+    "cold_prefill_64k": 10690
+   },
+   "agent": {
+    "prose_c1": 256,
+    "code_c1": 546,
+    "prose_c4": 472,
+    "code_c4": 1026,
+    "cold_prefill_64k": 11042
+   }
+  },
+  "arms": {
+   "stock-mtp1": {
+    "arm": "stock (no overlay), MTP=1, first control",
+    "overlays": [],
+    "kv_pool_tokens": 648247,
+    "weights_gib_per_card": [
+     11.89
+    ],
+    "suite_steps": [
+     "ok decode_ab",
+     "FAIL agent_stream",
+     "FAIL toolcall_parity",
+     "FAIL needle",
+     "FAIL greedy_record",
+     "FAIL nll",
+     "ok summary"
+    ],
+    "metrics": {
+     "decode.prose_c1_greedy.decode_tok_s": "174.9",
+     "decode.prose_c1_sampled.decode_tok_s": "168.8",
+     "decode.code_c1_greedy.decode_tok_s": "190.1",
+     "decode.code_c1_sampled.decode_tok_s": "189.1",
+     "decode.prose_c4_greedy.aggregate_tok_s": "450.8",
+     "decode.code_c4_greedy.aggregate_tok_s": "535.0",
+     "decode.prose_c1_greedy.accept_len": "1.741",
+     "decode.code_c1_greedy.accept_len": "1.900"
+    },
+    "note": "the engine died at the agent-stream step: Worker_TP1 (GPU 3) raised 'Cuda failure: an illegal memory access was encountered' inside the layer MLP; the remaining steps failed for lack of a server. Not repeated in the four later boots. Cause not investigated."
+   },
+   "general": {
+    "arm": "general: MTP=2 + overlays",
+    "overlays": [
+     "skinny86",
+     "hostar_ce",
+     "hostll",
+     "draftw8",
+     "qsa86",
+     "w8dense",
+     "pov",
+     "gdn86",
+     "hcfuse",
+     "moefast"
+    ],
+    "kv_pool_tokens": 618339,
+    "weights_gib_per_card": [
+     10.99
+    ],
+    "suite_steps": [
+     "ok decode_ab",
+     "ok agent_stream",
+     "ok toolcall_parity",
+     "ok needle",
+     "ok greedy_record",
+     "ok nll",
+     "ok summary"
+    ],
+    "metrics": {
+     "decode.prose_c1_greedy.decode_tok_s": "237.0",
+     "decode.prose_c1_sampled.decode_tok_s": "261.0",
+     "decode.code_c1_greedy.decode_tok_s": "366.3",
+     "decode.code_c1_sampled.decode_tok_s": "342.7",
+     "decode.prose_c4_greedy.aggregate_tok_s": "565.8",
+     "decode.code_c4_greedy.aggregate_tok_s": "718.3",
+     "decode.prose_c1_greedy.accept_len": "2.004",
+     "decode.code_c1_greedy.accept_len": "2.581",
+     "agent.16k.cold_prefill_tok_s": "7,113.3",
+     "agent.64k.cold_prefill_tok_s": "7,079.0",
+     "agent.131k.cold_prefill_tok_s": "6,695.8",
+     "agent.64k.cold_ttft_s": "9.286",
+     "agent.64k.warm_ttft_s": "0.2634",
+     "agent.64k.warm_decode_tok_s": "334.1",
+     "agent.131k.warm_decode_tok_s": "360.7",
+     "needle.16000.recall_k": "3",
+     "needle.64000.recall_k": "3",
+     "needle.128000.recall_k": "3",
+     "toolcall.ok": "yes",
+     "nll.mean_nll": "0.9811"
+    }
+   },
+   "general-without-hostar": {
+    "arm": "general without hostar_ce, hostll, pov",
+    "overlays": [
+     "skinny86",
+     "draftw8",
+     "qsa86",
+     "w8dense",
+     "gdn86",
+     "hcfuse",
+     "moefast"
+    ],
+    "kv_pool_tokens": 592325,
+    "weights_gib_per_card": [
+     10.99
+    ],
+    "suite_steps": [
+     "ok decode_ab",
+     "ok agent_stream",
+     "ok toolcall_parity",
+     "ok needle",
+     "ok greedy_compare",
+     "ok nll",
+     "ok summary"
+    ],
+    "metrics": {
+     "decode.prose_c1_greedy.decode_tok_s": "234.8",
+     "decode.prose_c1_sampled.decode_tok_s": "236.2",
+     "decode.code_c1_greedy.decode_tok_s": "305.8",
+     "decode.code_c1_sampled.decode_tok_s": "303.1",
+     "decode.prose_c4_greedy.aggregate_tok_s": "540.3",
+     "decode.code_c4_greedy.aggregate_tok_s": "704.2",
+     "decode.prose_c1_greedy.accept_len": "1.921",
+     "decode.code_c1_greedy.accept_len": "2.515",
+     "agent.16k.cold_prefill_tok_s": "7,618.1",
+     "agent.64k.cold_prefill_tok_s": "7,051.4",
+     "agent.131k.cold_prefill_tok_s": "6,695.4",
+     "agent.64k.cold_ttft_s": "9.322",
+     "agent.64k.warm_ttft_s": "0.2386",
+     "agent.64k.warm_decode_tok_s": "289.4",
+     "agent.131k.warm_decode_tok_s": "263.4",
+     "needle.16000.recall_k": "3",
+     "needle.64000.recall_k": "3",
+     "needle.128000.recall_k": "3",
+     "toolcall.ok": "yes",
+     "nll.mean_nll": "0.9811",
+     "greedy.exact_match_rate": "1.000",
+     "greedy.identical_prompts": "8"
+    }
+   },
+   "agent": {
+    "arm": "agent: DFlash2 k=7 + overlays",
+    "overlays": [
+     "skinny86",
+     "hostar_ce",
+     "hostll",
+     "dflash2",
+     "draftw8",
+     "qsa86",
+     "w8dense",
+     "pov",
+     "gdn86",
+     "hcfuse",
+     "moefast"
+    ],
+    "kv_pool_tokens": 569550,
+    "weights_gib_per_card": [
+     11.26
+    ],
+    "suite_steps": [
+     "ok decode_ab",
+     "ok agent_stream",
+     "ok toolcall_parity",
+     "ok needle",
+     "ok greedy_compare",
+     "ok nll",
+     "ok summary"
+    ],
+    "metrics": {
+     "decode.prose_c1_greedy.decode_tok_s": "251.2",
+     "decode.prose_c1_sampled.decode_tok_s": "229.4",
+     "decode.code_c1_greedy.decode_tok_s": "498.4",
+     "decode.code_c1_sampled.decode_tok_s": "486.2",
+     "decode.prose_c4_greedy.aggregate_tok_s": "478.2",
+     "decode.code_c4_greedy.aggregate_tok_s": "851.0",
+     "decode.prose_c1_greedy.accept_len": "2.269",
+     "decode.code_c1_greedy.accept_len": "4.558",
+     "agent.16k.cold_prefill_tok_s": "7,693.1",
+     "agent.64k.cold_prefill_tok_s": "7,278.2",
+     "agent.131k.cold_prefill_tok_s": "7,030.6",
+     "agent.64k.cold_ttft_s": "9.032",
+     "agent.64k.warm_ttft_s": "0.2534",
+     "agent.64k.warm_decode_tok_s": "414.6",
+     "agent.131k.warm_decode_tok_s": "391.7",
+     "needle.16000.recall_k": "3",
+     "needle.64000.recall_k": "3",
+     "needle.128000.recall_k": "3",
+     "toolcall.ok": "yes",
+     "nll.mean_nll": "0.9779",
+     "greedy.exact_match_rate": "0.4800",
+     "greedy.identical_prompts": "1"
+    }
+   },
+   "stock-mtp1-end": {
+    "arm": "stock (no overlay), MTP=1, control again at the end",
+    "overlays": [],
+    "kv_pool_tokens": 648247,
+    "weights_gib_per_card": [
+     11.89
+    ],
+    "suite_steps": [
+     "ok decode_ab",
+     "ok agent_stream",
+     "ok toolcall_parity",
+     "ok needle",
+     "ok greedy_compare",
+     "ok nll",
+     "ok summary"
+    ],
+    "metrics": {
+     "decode.prose_c1_greedy.decode_tok_s": "170.2",
+     "decode.prose_c1_sampled.decode_tok_s": "165.1",
+     "decode.code_c1_greedy.decode_tok_s": "191.1",
+     "decode.code_c1_sampled.decode_tok_s": "187.6",
+     "decode.prose_c4_greedy.aggregate_tok_s": "478.7",
+     "decode.code_c4_greedy.aggregate_tok_s": "506.6",
+     "decode.prose_c1_greedy.accept_len": "1.692",
+     "decode.code_c1_greedy.accept_len": "1.910",
+     "agent.16k.cold_prefill_tok_s": "5,568.8",
+     "agent.64k.cold_prefill_tok_s": "5,580.3",
+     "agent.131k.cold_prefill_tok_s": "5,572.5",
+     "agent.64k.cold_ttft_s": "11.780",
+     "agent.64k.warm_ttft_s": "0.2113",
+     "agent.64k.warm_decode_tok_s": "187.7",
+     "agent.131k.warm_decode_tok_s": "186.9",
+     "needle.16000.recall_k": "3",
+     "needle.64000.recall_k": "3",
+     "needle.128000.recall_k": "3",
+     "toolcall.ok": "yes",
+     "nll.mean_nll": "0.9846",
+     "greedy.exact_match_rate": "0.3784",
+     "greedy.identical_prompts": "2"
+    }
+   }
+  }
+ },
+ "merlin": {
+  "source": "halt95's Merlin (a vLLM fork with its own kernels and launcher), tag merlin-v3.0.2.4; checkpoint https://huggingface.co/halt95/Qwen4-35B-A3B-W4A16-Merlin (revision 837652da19ca)",
+  "profile": "fn-qwen4-35b-quad-3090-nop2p, which the engine marks untested: TP2xPP2 + expert parallel, fp8_e4m3 KV, MTP K=3, 8 sequences, 1,048,576-token context. Merlin's README says its tested Qwen4 rows need P2P.",
+  "client": "the same runner and probes as serving-matrix-repeated.json; recall in long-context-recall.json (block \"Merlin (vLLM fork)\")",
+  "arms": {
+   "merlin-4c-nop2p-mtp3": {
+    "boots_complete": 2,
+    "boots_failed": 0,
+    "flags": {
+     "cards": 4,
+     "cuda_visible_devices_order": "0,1,2,3",
+     "tensor_parallel_size": null,
+     "pipeline_parallel_size": null,
+     "kv_cache_dtype": null,
+     "gpu_memory_utilization": null,
+     "max_model_len": null,
+     "max_num_seqs": null,
+     "max_num_batched_tokens": null,
+     "speculative_config": null,
+     "extra": [],
+     "patched_fp8_kv_env": false
+    },
+    "weights_gib_per_card_values_logged": [
+     5.74,
+     6.1
+    ],
+    "c4_aggregate_tok_s": {
+     "n": 2,
+     "mean": 373.762,
+     "min": 365.736,
+     "max": 381.788
+    },
+    "c8_aggregate_tok_s": {
+     "n": 2,
+     "mean": 504.455,
+     "min": 413.016,
+     "max": 595.894
+    },
+    "kv_pool_tokens": {
+     "n": 2,
+     "mean": 4602528.0,
+     "min": 4602528.0,
+     "max": 4602528.0
+    },
+    "mtp_acceptance_pct": {
+     "n": 2,
+     "mean": 40.119,
+     "min": 39.632,
+     "max": 40.606
+    },
+    "mtp_tokens_per_step": {
+     "n": 2,
+     "mean": 2.204,
+     "min": 2.189,
+     "max": 2.218
+    },
+    "prefill_target_131072_prefill_tok_s": {
+     "n": 2,
+     "mean": 8967.87,
+     "min": 8963.09,
+     "max": 8972.65
+    },
+    "prefill_target_131072_prompt_tokens": {
+     "n": 2,
+     "mean": 202771.0,
+     "min": 202771.0,
+     "max": 202771.0
+    },
+    "prefill_target_131072_ttft_ms": {
+     "n": 2,
+     "mean": 22610.85,
+     "min": 22598.8,
+     "max": 22622.9
+    },
+    "prefill_target_32768_prefill_tok_s": {
+     "n": 2,
+     "mean": 9160.05,
+     "min": 9152.47,
+     "max": 9167.63
+    },
+    "prefill_target_32768_prompt_tokens": {
+     "n": 2,
+     "mean": 49906.0,
+     "min": 49906.0,
+     "max": 49906.0
+    },
+    "prefill_target_32768_ttft_ms": {
+     "n": 2,
+     "mean": 5448.23,
+     "min": 5443.72,
+     "max": 5452.74
+    },
+    "prefill_target_9216_prefill_tok_s": {
+     "n": 2,
+     "mean": 8654.89,
+     "min": 8641.7,
+     "max": 8668.08
+    },
+    "prefill_target_9216_prompt_tokens": {
+     "n": 2,
+     "mean": 13626.0,
+     "min": 13626.0,
+     "max": 13626.0
+    },
+    "prefill_target_9216_ttft_ms": {
+     "n": 2,
+     "mean": 1574.37,
+     "min": 1571.97,
+     "max": 1576.77
+    },
+    "reuse_turn2_cache_hits": {
+     "n": 2,
+     "mean": 11968.0,
+     "min": 11968.0,
+     "max": 11968.0
+    },
+    "reuse_turn1_ttft_ms": {
+     "n": 2,
+     "mean": 1353.375,
+     "min": 1353.35,
+     "max": 1353.4
+    },
+    "reuse_prompt_tokens": {
+     "n": 2,
+     "mean": 12078.0,
+     "min": 12078.0,
+     "max": 12078.0
+    },
+    "reuse_turn2_ttft_ms": {
+     "n": 2,
+     "mean": 226.885,
+     "min": 222.59,
+     "max": 231.18
+    },
+    "solo_code_tok_s": {
+     "n": 2,
+     "mean": 178.28,
+     "min": 177.805,
+     "max": 178.756
+    },
+    "solo_prose_tok_s": {
+     "n": 2,
+     "mean": 151.28,
+     "min": 150.715,
+     "max": 151.844
+    },
+    "solo_prose_ttft_ms": {
+     "n": 2,
+     "mean": 187.955,
+     "min": 187.13,
+     "max": 188.78
+    },
+    "solo_reasoning_tok_s": {
+     "n": 2,
+     "mean": 179.815,
+     "min": 179.718,
+     "max": 179.913
+    }
+   },
+   "merlin-4c-nop2p-mtp3-kvram48": {
+    "boots_complete": 1,
+    "boots_failed": 0,
+    "flags": {
+     "cards": 4,
+     "cuda_visible_devices_order": "0,1,2,3",
+     "tensor_parallel_size": null,
+     "pipeline_parallel_size": null,
+     "kv_cache_dtype": null,
+     "gpu_memory_utilization": null,
+     "max_model_len": null,
+     "max_num_seqs": null,
+     "max_num_batched_tokens": null,
+     "speculative_config": null,
+     "extra": [],
+     "patched_fp8_kv_env": false
+    },
+    "weights_gib_per_card_values_logged": [
+     5.74,
+     6.1
+    ],
+    "c4_aggregate_tok_s": {
+     "n": 1,
+     "mean": 305.763,
+     "min": 305.763,
+     "max": 305.763
+    },
+    "c8_aggregate_tok_s": {
+     "n": 1,
+     "mean": 615.385,
+     "min": 615.385,
+     "max": 615.385
+    },
+    "kv_pool_tokens": {
+     "n": 1,
+     "mean": 4602528.0,
+     "min": 4602528.0,
+     "max": 4602528.0
+    },
+    "mtp_acceptance_pct": {
+     "n": 1,
+     "mean": 39.286,
+     "min": 39.286,
+     "max": 39.286
+    },
+    "mtp_tokens_per_step": {
+     "n": 1,
+     "mean": 2.179,
+     "min": 2.179,
+     "max": 2.179
+    },
+    "prefill_target_131072_prefill_tok_s": {
+     "n": 1,
+     "mean": 8965.24,
+     "min": 8965.24,
+     "max": 8965.24
+    },
+    "prefill_target_131072_prompt_tokens": {
+     "n": 1,
+     "mean": 202772.0,
+     "min": 202772.0,
+     "max": 202772.0
+    },
+    "prefill_target_131072_ttft_ms": {
+     "n": 1,
+     "mean": 22617.57,
+     "min": 22617.57,
+     "max": 22617.57
+    },
+    "prefill_target_32768_prefill_tok_s": {
+     "n": 1,
+     "mean": 8996.83,
+     "min": 8996.83,
+     "max": 8996.83
+    },
+    "prefill_target_32768_prompt_tokens": {
+     "n": 1,
+     "mean": 49907.0,
+     "min": 49907.0,
+     "max": 49907.0
+    },
+    "prefill_target_32768_ttft_ms": {
+     "n": 1,
+     "mean": 5547.18,
+     "min": 5547.18,
+     "max": 5547.18
+    },
+    "prefill_target_9216_prefill_tok_s": {
+     "n": 1,
+     "mean": 8602.57,
+     "min": 8602.57,
+     "max": 8602.57
+    },
+    "prefill_target_9216_prompt_tokens": {
+     "n": 1,
+     "mean": 13627.0,
+     "min": 13627.0,
+     "max": 13627.0
+    },
+    "prefill_target_9216_ttft_ms": {
+     "n": 1,
+     "mean": 1584.06,
+     "min": 1584.06,
+     "max": 1584.06
+    },
+    "reuse_turn2_cache_hits": {
+     "n": 1,
+     "mean": 11968.0,
+     "min": 11968.0,
+     "max": 11968.0
+    },
+    "reuse_turn1_ttft_ms": {
+     "n": 1,
+     "mean": 1385.34,
+     "min": 1385.34,
+     "max": 1385.34
+    },
+    "reuse_prompt_tokens": {
+     "n": 1,
+     "mean": 12079.0,
+     "min": 12079.0,
+     "max": 12079.0
+    },
+    "reuse_turn2_ttft_ms": {
+     "n": 1,
+     "mean": 238.24,
+     "min": 238.24,
+     "max": 238.24
+    },
+    "solo_code_tok_s": {
+     "n": 1,
+     "mean": 179.318,
+     "min": 179.318,
+     "max": 179.318
+    },
+    "solo_prose_tok_s": {
+     "n": 1,
+     "mean": 152.059,
+     "min": 152.059,
+     "max": 152.059
+    },
+    "solo_prose_ttft_ms": {
+     "n": 1,
+     "mean": 202.85,
+     "min": 202.85,
+     "max": 202.85
+    },
+    "solo_reasoning_tok_s": {
+     "n": 1,
+     "mean": 181.138,
+     "min": 181.138,
+     "max": 181.138
+    }
+   }
+  },
+  "kv_ram_cache_note": "the --kv-ram-cache 48g boot allocated four pinned arenas (10.66 GiB on ranks 0-1, 12.00 GiB on ranks 2-3); with one boot and no eviction probe its effect is not measured"
+ }
+}
