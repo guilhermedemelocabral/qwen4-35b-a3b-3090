@@ -9,7 +9,7 @@ Measurements of [Qwen/Qwen4-35B-A3B](https://huggingface.co/Qwen/Qwen4-35B-A3B) 
 5. **Two community stacks run on this box:** lulakien's sm_86 overlays and halt95's Merlin, a vLLM fork.
 6. **Task batteries:** the hybrid against the official FP8, with identical flags.
 7. **An opt-in vLLM patch** that removes the decode penalty of the FP8 KV cache on pre-sm_89 cards.
-8. **A third pass (2026-12-07, evening):** a crash at `--gpu-memory-utilization 0.97`, the recurrent state in FP32, and the official "1207" MTP weights.
+8. **A third pass (2026-12-07, evening):** a crash at `--gpu-memory-utilization 0.97`, the linear-attention convolution state in FP32, and the official "1207" MTP weights.
 
 **Status: preliminary in places.** The repeated speed matrix has three boots per arm (two for one arm). The first pass, the flag levers, the gate, the community stacks and the task batteries are one boot per arm (two for a few). Differences under about 5% are not resolved anywhere. The quality numbers have known limits, listed under [What these numbers do not show](#what-these-numbers-do-not-show). The evidence files in [`results/`](results/) are summaries extracted from the raw logs and JSON, so you can check every figure below.
 
@@ -23,7 +23,7 @@ Measurements of [Qwen/Qwen4-35B-A3B](https://huggingface.co/Qwen/Qwen4-35B-A3B) 
 - **MTP:** 2 draft tokens are fastest on one stream (+47% to +75% over no MTP), 1 is best with concurrent requests, 3 is never best with the original MTP weights (with the 1207 weights 3 is fastest for code on one stream). MTP costs 18% to 34% of the pool. Quantizing the MTP head's routed experts to 4 bits gives back 4.2% (four cards) to 11.3% (two cards) of the pool at the same acceptance (one boot).
 - **Utilization 0.97 is not safe with the hybrid (correction, 2026-12-07):** with the W4g32 MTP head at 0.97 the engine died with CUDA out-of-memory on a cold ~8.2K-token prompt, three times, also as the first request of a fresh boot. At 0.95 the same request passes (pool 3,846,168, −3.5%). See [Third pass](#third-pass-2026-12-07-evening).
 - **The official "1207" MTP weights:** only the 31 `mtp.*` tensors changed. With 2 draft tokens, +3% (prose) and +4% (code) on one stream; with 3 draft tokens code reaches 274 tok/s (+20% over 2 drafts with the old weights), while prose and concurrent throughput stay about 10% below 2 drafts. One boot per arm.
-- **Recurrent state in FP32:** no measurable change in KL, top-1 or NLL against the default BF16 state, on one lot of two 32K-token sequences.
+- **Linear-attention state dtype:** the recurrent (SSM) state is already FP32 by default, from the checkpoint's `mamba_ssm_dtype`. Moving the convolution state to FP32 as well gave no measurable change in KL, top-1 or NLL, on one lot of two 32K-token sequences. (Corrected 2026-12-08: an earlier version of this line said the default state was BF16.)
 - **Community stacks on this box:** lulakien's overlays gave +37% (prose) and +92% (code) single-stream decode over his own stock control; halt95's Merlin on four cards without P2P gave a 4.60M-token pool and was 8% to 16% slower on one stream than this vLLM pin.
 
 ## Setup
@@ -498,20 +498,22 @@ Data: [`results/deployed-profile-20261207.json`](results/deployed-profile-202612
 
 - The two runs differ in more than the MTP head: the proxy asks for the highest reasoning effort when a request does not choose one, and the first run went straight to vLLM, which defaults to `high`. Read the table as the spread of one-sample batteries between two runs of the same target model, not as a head comparison.
 
-### Recurrent state of the linear-attention layers in FP32
+### Linear-attention state in FP32
 
-Thirty of the forty layers are Gated DeltaNet layers with a per-sequence recurrent state. vLLM keeps it in the model dtype (BF16 here); `mamba_cache_dtype=float32` and `mamba_ssm_cache_dtype=float32` move it to FP32. A third-party engine reports worse perplexity with a half-precision state in its own code, so I measured it with the KL harness: one lot of two 32,768-token held-out sequences, teacher = BF16 with the FP32 state, both hybrid runs in the same window.
+**Correction (2026-12-08).** The first version of this section said vLLM keeps the recurrent state in BF16 by default. It does not: the checkpoint's `config.json` carries `mamba_ssm_dtype: float32`, and vLLM applies it when `mamba_ssm_cache_dtype` is `auto`, so **the recurrent (SSM) state is FP32 in every run of this repository**. What `mamba_cache_dtype=float32` changed here is the short-convolution state only. In the table, "default state" means convolution state BF16 and SSM state FP32; "FP32 state" means both in FP32.
+
+Thirty of the forty layers are Gated DeltaNet layers with a per-sequence state. A third-party engine reports worse perplexity with a half-precision state in its own code, so I measured the state dtype with the KL harness: one lot of two 32,768-token held-out sequences, teacher = BF16 with both states in FP32, both hybrid runs in the same window.
 
 | Run | Teacher | Mean KL | Top-1 agreement | NLL |
 |---|---|---:|---:|---:|
-| BF16 repeated, BF16 state (2026-12-06) | BF16, BF16 state | 0.0749 | 93.23% | 2.21627 |
+| BF16 repeated, default state (2026-12-06) | BF16, default state | 0.0749 | 93.23% | 2.21627 |
 | BF16 repeated, FP32 state | BF16, FP32 state | 0.0807 | 93.01% | 2.21875 |
 | Hybrid, default state | BF16, FP32 state | 0.1322 | 90.38% | 2.21159 |
 | Hybrid, FP32 state | BF16, FP32 state | 0.1328 | 90.51% | 2.21231 |
 
 Data: [`results/gdn-state-fp32.json`](results/gdn-state-fp32.json).
 
-- No measurable gain. On the hybrid the two states differ by 0.0007 in NLL, a tenth of the spread between two identical runs (0.006 to 0.007 here). The run-to-run divergence of the BF16 model against itself does not shrink with the FP32 state either, so it does not come from the precision of the state.
+- No measurable gain from the FP32 convolution state. On the hybrid the two settings differ by 0.0007 in NLL, a tenth of the spread between two identical runs (0.006 to 0.007 here). The run-to-run divergence of the BF16 model against itself does not shrink either, so it does not come from the precision of the convolution state.
 - Limits: one lot of two sequences; the cross run on the unquantized model (default state against the FP32-state teacher) was stopped for slowness, so that comparison spans two days.
 
 ### The official "1207" MTP weights
@@ -654,7 +656,7 @@ results/community-stacks-on-this-box.json lulakien's stack and Merlin as run on 
 results/task-batteries.json               hybrid vs official FP8: reasoning, long copies and needles, retrieval, generation tasks
 results/utilization-097-prefill-oom.json  third pass: the out-of-memory crash at utilization 0.97 and the same request at 0.95
 results/deployed-profile-20261207.json    third pass: speed profile of the deployed configuration and a second run of the batteries
-results/gdn-state-fp32.json               third pass: KL, top-1 and NLL with the recurrent state in FP32 against BF16
+results/gdn-state-fp32.json               third pass: KL, top-1 and NLL with the convolution state in FP32 against BF16 (SSM state FP32 in both)
 results/mtp-1207-ab.json                  third pass: the official 1207 MTP weights against the previous ones, 2 and 3 draft tokens
 results/phase0-layer-sensitivity.json     per-layer 4-bit vs 8-bit proxy error and expert hit counts
 results/autoround-ablation-3-layers.json  iterations × learning rate on three layers, each in isolation
@@ -667,6 +669,7 @@ The `phase0_evidence` and `ablation_evidence` paths inside the recipe are the tw
 
 ## Changelog
 
+- **2026-12-08.** Correction to the third pass: the recurrent (SSM) state of the linear-attention layers is FP32 by default (`mamba_ssm_dtype` in the checkpoint's config), so the state comparison only varied the convolution state. Text, TL;DR and `results/gdn-state-fp32.json` fixed; the numbers are unchanged.
 - **2026-12-07, evening.** Third pass: corrected the reading of `--gpu-memory-utilization 0.97` (it boots, but the hybrid with the W4g32 MTP head dies on prefill; 0.95 is what runs), added the speed profile and a second run of the batteries on the deployed configuration, the recurrent state in FP32 (no measurable change) and the official 1207 MTP weights with 2 and 3 draft tokens.
 - **2026-12-07.** Added the measurements of 2026-12-06/07: the repeated serving matrix with the official FP8, KL on a clean held-out set in TP2 with an RTN checkpoint of the same allocation, the widened gate with BF16, prompts up to 1.03M tokens with two recall tests, flag levers, a quantized MTP head, HiSparse, two community stacks run on this box, and task batteries. Corrected in the text: the TP4 caveat on KL (TP2 gives the same values), the hybrid's 32K NLL deficit (did not repeat on clean text), the code-domain tie (does not hold on clean text), the non-repeatable output (BF16 repeats, the quantized checkpoints do not), the Thai answers with Chinese characters (BF16 has more of them), "no 1M-token prompt sent", "no task or recall test", "prefix reuse verified only with BF16 KV", "no KL for the patched path", and the Next list. Eight new evidence files. The first-pass tables are unchanged.
 - **2026-12-06, later the same day.** Re-checked every claim against the raw files. Corrected the reading of run 06's missed needle (a refusal), of the zero prefix-cache hits in run 13 (prompt shorter than one cache block) and of the Thai answers with Chinese characters; added the memory and pool of the official FP8 as loaded for the KL runs, a boot-to-boot noise bound for the KL table, and two evidence files. No number in the tables changed.

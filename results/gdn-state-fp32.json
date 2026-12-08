@@ -1,5 +1,5 @@
 {
- "description": "Recurrent state of the linear-attention (Gated DeltaNet) layers kept in FP32 instead of the model dtype (BF16), 2026-12-07 evening. vLLM engine arguments mamba_cache_dtype=float32 and mamba_ssm_cache_dtype=float32; the default 'auto' follows --dtype. Full-vocabulary KL, live scoring, on one lot of two 32,768-token held-out sequences.",
+ "description": "State dtype of the linear-attention (Gated DeltaNet) layers, 2026-12-07 evening. The recurrent (SSM) state is FP32 by default: the checkpoint's config.json carries mamba_ssm_dtype=float32 and vLLM applies it when mamba_ssm_cache_dtype is 'auto'. The engine arguments used here (mamba_cache_dtype=float32, mamba_ssm_cache_dtype=float32) therefore changed only the short-convolution state, from the model dtype (BF16) to FP32. Full-vocabulary KL, live scoring, on one lot of two 32,768-token held-out sequences.",
  "setup": "vLLM 0.35.0rc1.dev267+g937ab3837, enforce_eager, 36,864-token context, 4,096-token prefill chunks. BF16 runs: four cards TP4. Hybrid runs: two cards TP2, patched FP8 KV, utilization 0.92, both state dtypes in the same window against the same teacher.",
  "runs": {
   "bf16_repeat_state_bf16_2026-12-06": {
@@ -62,5 +62,6 @@
   "One lot, two sequences. An NLL shift of about 0.018 (the size a third-party engine reports for its own FP16/BF16 state) would show; one under about 0.007 would not: that is the spread between two identical runs here.",
   "The cross run (BF16 with the default state against the FP32-state teacher) was stopped: it ran about 7 times slower than the run before it, with the host under memory pressure. The BF16-against-FP32 comparison on the unquantized model therefore spans two days.",
   "The memory cost of the FP32 state was not measured."
- ]
+ ],
+ "correction_2026-12-08": "The first version of this file described the default as 'recurrent state in BF16'. In the run names below, 'state_bf16' and 'state_default' mean convolution state BF16 with SSM state FP32; 'state_fp32' means both in FP32. Numbers unchanged."
 }
