@@ -1,0 +1,304 @@
+{
+ "description": "Flag levers on the deployed profile, 2026-12-08: one boot per arm, the control booted three times (start, middle, end). Same flags as the deployed service except the lever of the arm.",
+ "setup": "vLLM 0.35.0rc1.dev267+g937ab3837, four cards TP2xPP2, hybrid checkpoint with W4g32 MTP experts and the official 1207 MTP weights, patched FP8 KV, MTP with 2 draft tokens, --gpu-memory-utilization 0.95, --max-num-seqs 16, --max-num-batched-tokens 4096, 1,048,576-token context, vision on, prefix caching on. Direct to the vLLM port. Thinking off, temperature 0.",
+ "method": "Solo decode: at least 8,000 generated tokens per text, steady-state rate from the server's token counter with the first 20% of the wall time discarded; ms per step and tokens per step from the speculative-decoding counters. Concurrency: N simultaneous prose generations, steady-state total. Power, clock and throttle reason sampled once per second per card.",
+ "control_three_boots": {
+  "solo_prose_tok_s": {
+   "median": 161.8,
+   "min": 158.1,
+   "max": 162.2
+  },
+  "solo_code_tok_s": {
+   "median": 239.8,
+   "min": 237.8,
+   "max": 240.5
+  },
+  "concurrent_4_tok_s": {
+   "median": 453.7,
+   "min": 445.3,
+   "max": 458.5
+  },
+  "concurrent_8_tok_s": {
+   "median": 743.6,
+   "min": 702.4,
+   "max": 759.7
+  },
+  "concurrent_16_tok_s": {
+   "median": 1014.0,
+   "min": 1006.2,
+   "max": 1014.8
+  },
+  "cold_prefill_261k_tok_s": {
+   "median": 10706.2,
+   "min": 9532.0,
+   "max": 10801.3
+  }
+ },
+ "arms": {
+  "control_1": {
+   "kv_pool_tokens": 3846168,
+   "solo_prose": {
+    "tok_s": 162.2,
+    "ms_per_step": 11.764,
+    "tokens_per_step": 1.909,
+    "accepted_per_draft_position": {
+     "0": 0.616,
+     "1": 0.293
+    }
+   },
+   "solo_code": {
+    "tok_s": 239.8,
+    "ms_per_step": 11.709,
+    "tokens_per_step": 2.863,
+    "accepted_per_draft_position": {
+     "0": 0.961,
+     "1": 0.901
+    }
+   },
+   "concurrent_prose_total_tok_s": {
+    "1": 162.4,
+    "4": 453.7,
+    "8": 759.7,
+    "16": 1014.8
+   },
+   "cold_prefill_261k_tok_s": 9532.0,
+   "decode_on_top_of_261k_tok_s": 161.6,
+   "gpu2_power_capped_fraction_during_261k_prefill": 0.73
+  },
+  "control_2": {
+   "kv_pool_tokens": 3846168,
+   "solo_prose": {
+    "tok_s": 158.1,
+    "ms_per_step": 11.502,
+    "tokens_per_step": 1.857,
+    "accepted_per_draft_position": {
+     "0": 0.583,
+     "1": 0.275
+    }
+   },
+   "solo_code": {
+    "tok_s": 240.5,
+    "ms_per_step": 11.951,
+    "tokens_per_step": 2.875,
+    "accepted_per_draft_position": {
+     "0": 0.964,
+     "1": 0.911
+    }
+   },
+   "concurrent_prose_total_tok_s": {
+    "1": 162.8,
+    "4": 445.3,
+    "8": 743.6,
+    "16": 1006.2
+   },
+   "cold_prefill_261k_tok_s": 10801.3,
+   "decode_on_top_of_261k_tok_s": 167.4,
+   "gpu2_power_capped_fraction_during_261k_prefill": 0.65
+  },
+  "control_3": {
+   "kv_pool_tokens": 3846168,
+   "solo_prose": {
+    "tok_s": 161.8,
+    "ms_per_step": 11.61,
+    "tokens_per_step": 1.902,
+    "accepted_per_draft_position": {
+     "0": 0.611,
+     "1": 0.29
+    }
+   },
+   "solo_code": {
+    "tok_s": 237.8,
+    "ms_per_step": 11.947,
+    "tokens_per_step": 2.841,
+    "accepted_per_draft_position": {
+     "0": 0.958,
+     "1": 0.883
+    }
+   },
+   "concurrent_prose_total_tok_s": {
+    "1": 166.1,
+    "4": 458.5,
+    "8": 702.4,
+    "16": 1014.0
+   },
+   "cold_prefill_261k_tok_s": 10706.2,
+   "decode_on_top_of_261k_tok_s": 157.9,
+   "gpu2_power_capped_fraction_during_261k_prefill": 0.52
+  },
+  "draft_lm_head_nvfp4": {
+   "kv_pool_tokens": 3800306,
+   "solo_prose": {
+    "tok_s": 170.0,
+    "ms_per_step": 10.767,
+    "tokens_per_step": 1.856,
+    "accepted_per_draft_position": {
+     "0": 0.585,
+     "1": 0.271
+    }
+   },
+   "solo_code": {
+    "tok_s": 256.1,
+    "ms_per_step": 11.104,
+    "tokens_per_step": 2.843,
+    "accepted_per_draft_position": {
+     "0": 0.955,
+     "1": 0.887
+    }
+   },
+   "concurrent_prose_total_tok_s": {
+    "1": 170.0,
+    "4": 492.5,
+    "8": 726.0,
+    "16": 1081.6
+   },
+   "cold_prefill_261k_tok_s": 10680.0,
+   "decode_on_top_of_261k_tok_s": 173.6,
+   "gpu2_power_capped_fraction_during_261k_prefill": 0.7
+  },
+  "max_num_batched_tokens_2304": {
+   "kv_pool_tokens": 3942062,
+   "solo_prose": {
+    "tok_s": 158.2,
+    "ms_per_step": 11.63,
+    "tokens_per_step": 1.863,
+    "accepted_per_draft_position": {
+     "0": 0.584,
+     "1": 0.278
+    }
+   },
+   "solo_code": {
+    "tok_s": 240.5,
+    "ms_per_step": 11.737,
+    "tokens_per_step": 2.878,
+    "accepted_per_draft_position": {
+     "0": 0.964,
+     "1": 0.915
+    }
+   },
+   "concurrent_prose_total_tok_s": {
+    "1": 159.5,
+    "4": 449.6,
+    "8": 704.5,
+    "16": 1056.6
+   },
+   "cold_prefill_261k_tok_s": 10720.7,
+   "decode_on_top_of_261k_tok_s": 155.1,
+   "gpu2_power_capped_fraction_during_261k_prefill": 0.65
+  },
+  "max_cudagraph_capture_size_16": {
+   "kv_pool_tokens": 3944146,
+   "solo_prose": {
+    "tok_s": 159.4,
+    "ms_per_step": 11.863,
+    "tokens_per_step": 1.891,
+    "accepted_per_draft_position": {
+     "0": 0.601,
+     "1": 0.29
+    }
+   },
+   "solo_code": {
+    "tok_s": 235.0,
+    "ms_per_step": 11.642,
+    "tokens_per_step": 2.843,
+    "accepted_per_draft_position": {
+     "0": 0.957,
+     "1": 0.887
+    }
+   },
+   "concurrent_prose_total_tok_s": {
+    "1": 157.2,
+    "4": 437.6,
+    "8": 166.3,
+    "16": 312.9
+   },
+   "cold_prefill_261k_tok_s": 10624.0,
+   "decode_on_top_of_261k_tok_s": 169.5,
+   "gpu2_power_capped_fraction_during_261k_prefill": 0.78
+  },
+  "draft_tokens_by_batch_size_3_2_1": {
+   "kv_pool_tokens": 3807551,
+   "solo_prose": {
+    "tok_s": 154.6,
+    "ms_per_step": 13.143,
+    "tokens_per_step": 2.032,
+    "accepted_per_draft_position": {
+     "0": 0.602,
+     "1": 0.291,
+     "2": 0.139
+    }
+   },
+   "solo_code": {
+    "tok_s": 271.5,
+    "ms_per_step": 13.445,
+    "tokens_per_step": 3.651,
+    "accepted_per_draft_position": {
+     "0": 0.95,
+     "1": 0.887,
+     "2": 0.817
+    }
+   },
+   "concurrent_prose_total_tok_s": {
+    "1": 155.0,
+    "4": 427.3,
+    "8": 767.6,
+    "16": 1081.7
+   },
+   "cold_prefill_261k_tok_s": 10745.0,
+   "decode_on_top_of_261k_tok_s": 173.7,
+   "gpu2_power_capped_fraction_during_261k_prefill": 0.61
+  },
+  "fp8_indexer_tile_128_4": {
+   "kv_pool_tokens": 3846168,
+   "solo_prose": {
+    "tok_s": 159.5,
+    "ms_per_step": 11.621,
+    "tokens_per_step": 1.877,
+    "accepted_per_draft_position": {
+     "0": 0.589,
+     "1": 0.289
+    }
+   },
+   "solo_code": {
+    "tok_s": 239.8,
+    "ms_per_step": 11.963,
+    "tokens_per_step": 2.869,
+    "accepted_per_draft_position": {
+     "0": 0.964,
+     "1": 0.906
+    }
+   },
+   "concurrent_prose_total_tok_s": {
+    "1": 156.8,
+    "4": 449.1,
+    "8": 769.3,
+    "16": 1003.5
+   },
+   "cold_prefill_261k_tok_s": 10603.7,
+   "decode_on_top_of_261k_tok_s": 169.6,
+   "gpu2_power_capped_fraction_during_261k_prefill": 0.74
+  }
+ },
+ "utilization_097_with_batched_tokens_2304": {
+  "kv_pool_tokens": 4081733,
+  "result": "engine dead with CUDA out-of-memory on the first cold ~8.2K-token prompt of the boot",
+  "conclusion": "a smaller prefill batch does not make 0.97 safe"
+ },
+ "batched_tokens_2304_extra_checks": {
+  "cold_8.2k_prompt_as_first_requests": "3 of 3 pass",
+  "image_2048x2048": "read correctly, 4,147 prompt tokens (larger than the batch)",
+  "prompt_1.02M_tokens": {
+   "prompt_tokens": 1020896,
+   "cold_prefill_tok_s": 8965.5,
+   "ttft_s": 113.87,
+   "same_prefix_new_question_ttft_s": 0.829,
+   "decode_on_top_tok_s": 143.1,
+   "needle_answer_correct": false
+  }
+ },
+ "notes": [
+  "One boot per arm. Control spread over three boots: 2.5% on prose, 1.1% on code, 0.9% at 16 streams, 3% at 4 streams and 8% at 8 streams, so the 8-stream column resolves nothing below that.",
+  "The window was interrupted by a host reboot unrelated to the arm under test; the arms after it (capture size, draft schedule, indexer tile, third control) ran in a second session the same morning.",
+  "Not measured here: whether the quantized draft head or the smaller prefill batch change any output token. vLLM verifies every draft token with the target's own BF16 head, but this server is not bit-reproducible between runs, so that check needs a deterministic mode.",
+  "Card index 2 hits its 230 W cap during the long prefill in every arm, including the control."
+ ]
+}
