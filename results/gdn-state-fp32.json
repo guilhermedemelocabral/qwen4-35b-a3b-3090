@@ -1,0 +1,66 @@
+{
+ "description": "Recurrent state of the linear-attention (Gated DeltaNet) layers kept in FP32 instead of the model dtype (BF16), 2026-12-07 evening. vLLM engine arguments mamba_cache_dtype=float32 and mamba_ssm_cache_dtype=float32; the default 'auto' follows --dtype. Full-vocabulary KL, live scoring, on one lot of two 32,768-token held-out sequences.",
+ "setup": "vLLM 0.35.0rc1.dev267+g937ab3837, enforce_eager, 36,864-token context, 4,096-token prefill chunks. BF16 runs: four cards TP4. Hybrid runs: two cards TP2, patched FP8 KV, utilization 0.92, both state dtypes in the same window against the same teacher.",
+ "runs": {
+  "bf16_repeat_state_bf16_2026-12-06": {
+   "teacher": "BF16, state BF16",
+   "mean_kl": 0.07489,
+   "median_kl": 0.00277,
+   "p99_kl": 1.32129,
+   "top1_agreement": 0.93233,
+   "student_nll": 2.21627,
+   "teacher_nll": 2.22362,
+   "delta_nll": -0.00735,
+   "positions": 65534
+  },
+  "bf16_repeat_state_fp32": {
+   "teacher": "BF16, state FP32",
+   "mean_kl": 0.08068,
+   "median_kl": 0.00289,
+   "p99_kl": 1.39428,
+   "top1_agreement": 0.93007,
+   "student_nll": 2.21875,
+   "teacher_nll": 2.2246,
+   "delta_nll": -0.00585,
+   "positions": 65534
+  },
+  "hybrid_state_default": {
+   "teacher": "BF16, state FP32",
+   "mean_kl": 0.13218,
+   "median_kl": 0.00825,
+   "p99_kl": 2.36689,
+   "top1_agreement": 0.90384,
+   "student_nll": 2.21159,
+   "teacher_nll": 2.2246,
+   "delta_nll": -0.01301,
+   "positions": 65534
+  },
+  "hybrid_state_fp32": {
+   "teacher": "BF16, state FP32",
+   "mean_kl": 0.13284,
+   "median_kl": 0.00827,
+   "p99_kl": 2.35844,
+   "top1_agreement": 0.90509,
+   "student_nll": 2.21231,
+   "teacher_nll": 2.2246,
+   "delta_nll": -0.0123,
+   "positions": 65534
+  },
+  "hybrid_state_default_2026-12-06": {
+   "teacher": "BF16, state BF16",
+   "mean_kl": 0.13224,
+   "median_kl": 0.00826,
+   "p99_kl": 2.31895,
+   "top1_agreement": 0.90416,
+   "student_nll": 2.20389,
+   "teacher_nll": 2.22362,
+   "delta_nll": -0.01974,
+   "positions": 65534
+  }
+ },
+ "notes": [
+  "One lot, two sequences. An NLL shift of about 0.018 (the size a third-party engine reports for its own FP16/BF16 state) would show; one under about 0.007 would not: that is the spread between two identical runs here.",
+  "The cross run (BF16 with the default state against the FP32-state teacher) was stopped: it ran about 7 times slower than the run before it, with the host under memory pressure. The BF16-against-FP32 comparison on the unquantized model therefore spans two days.",
+  "The memory cost of the FP32 state was not measured."
+ ]
+}

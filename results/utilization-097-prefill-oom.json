@@ -1,0 +1,49 @@
+{
+ "description": "The hybrid with W4g32 MTP experts served at --gpu-memory-utilization 0.97: the engine died with CUDA out-of-memory on the second pipeline stage (the one that holds the MTP layer) during prefill. 2026-12-07.",
+ "setup": "vLLM 0.35.0rc1.dev267+g937ab3837, four cards TP2xPP2, patched FP8 KV, MTP=2, --max-num-seqs 16, --max-num-batched-tokens 4096, 1,048,576-token context, vision on.",
+ "at_0.97": {
+  "kv_pool_tokens": 3985839,
+  "crashes": 3,
+  "trigger": "a cold prompt of about 8.2K tokens (two full 4,096-token chunks), thinking off, 16 output tokens",
+  "reproduced_as_first_request_of_a_fresh_boot": true,
+  "failing_allocation": {
+   "bytes": 65011712,
+   "where": "vllm/models/qwen4_exp/nvidia/hyperconnection.py:239, gate = self.input_mix_weight_up(lowrank)",
+   "free_bytes_at_retries": [
+    3211264,
+    24117248,
+    13697024,
+    40894464,
+    32571392,
+    34603008,
+    47251456,
+    64028672
+   ]
+  },
+  "allocator_at_failure_one_card": {
+   "total_gib": 23.55,
+   "process_gib": 23.51,
+   "allocated_by_pytorch_gib": 22.42,
+   "reserved_unallocated_mib": 269.36,
+   "private_pools_mib": 201.0
+  },
+  "earlier_requests_that_passed_on_the_same_configuration": "43.6K-token and 32K-token prompts on earlier boots of the same unit"
+ },
+ "at_0.95": {
+  "kv_pool_tokens": 3846168,
+  "pool_change_vs_0.97": "-3.5%",
+  "same_request": "passes, with and without temperature 0 / top_p 1",
+  "memory_used_per_card_second_stage_mib": {
+   "after_boot": 23136,
+   "after_three_8.2K_prefills": 24042,
+   "card_total": 24564
+  },
+  "later_load_without_a_crash": "the speed profile up to a 261K-token prompt, 8 concurrent generations, and the task batteries (retrieval up to 219K tokens x 12 sessions)"
+ },
+ "reading": "With 0.97 the headroom on the second stage is of the same order as the transient allocation of one prefill chunk; whether a request passes depends on tens of MiB. The earlier '0.97 boots and a 1.03M-token prompt fits' was one boot of the official FP8 checkpoint. On sm_86 the hyper-connection mix takes the generic path: the fused kernels in hyperconnection.py are selected only for sm_100 and sm_90.",
+ "not_tested": [
+  "the Triton hyper-connection kernel enabled on sm_86",
+  "PYTORCH_CUDA_ALLOC_CONF=expandable_segments:True",
+  "0.96"
+ ]
+}

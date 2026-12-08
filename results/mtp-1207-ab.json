@@ -1,0 +1,232 @@
+{
+ "description": "Official MTP weights update of Qwen/Qwen4-35B-A3B (commit e45bb9529f2e, 'Update MTP weights (1207)', 2026-12-07) against the MTP weights of revision 849378c8, 2026-12-07 evening. One boot per arm, four arms, same flags; only the checkpoint's MTP layer and the number of draft tokens change.",
+ "setup": "vLLM 0.35.0rc1.dev267+g937ab3837, four cards TP2xPP2, hybrid checkpoint with W4g32 MTP experts, patched FP8 KV, --gpu-memory-utilization 0.95, --max-num-seqs 16, --max-num-batched-tokens 4096, 1,048,576-token context, vision on, prefix caching on. Requests: thinking off, temperature 0, top_p 1, streaming. Direct to the vLLM port.",
+ "what_changed_in_the_checkpoint": {
+  "shards_compared": [
+   "model-00031-of-00033",
+   "model-00032-of-00033",
+   "model-00033-of-00033"
+  ],
+  "mtp_tensors_changed": 31,
+  "mtp_tensors_unchanged": 0,
+  "non_mtp_tensors_in_those_shards_identical": 1207,
+  "method": "sha256 of each tensor's bytes in both revisions"
+ },
+ "build": "The 31 BF16 mtp.* tensors of the hybrid were replaced by the new ones; then the MTP routed experts were rounded by RTN to W4 group-32 symmetric, as in results/mtp-head-quantized.json. MTP routed experts on disk: 0.4219 GiB in both. Same quantization_config and tensor index as the previous variant.",
+ "arms": {
+  "original_mtp_2_draft_tokens": {
+   "solo_prose_tok_s": {
+    "runs": [
+     156.9,
+     162.8,
+     154.6
+    ],
+    "median": 156.9,
+    "completion_tokens": 1500
+   },
+   "solo_code_tok_s": {
+    "runs": [
+     228.0,
+     226.9,
+     224.6
+    ],
+    "median": 226.9,
+    "completion_tokens": 1500
+   },
+   "by_prompt_tokens": {
+    "32744": {
+     "cold_prefill_tok_s": 10718.2,
+     "cold_ttft_s": 3.055,
+     "same_prefix_new_question_ttft_s": 0.216,
+     "decode_on_top_tok_s": 173.0,
+     "decode_on_top_completion_tokens": 600,
+     "answers_correct_cold_reuse": [
+      true,
+      true
+     ]
+    }
+   },
+   "concurrent_4_prose": {
+    "wall_s": 13.63,
+    "completion_tokens": 6000,
+    "aggregate_tok_s": 440.2,
+    "errors": 0
+   },
+   "concurrent_8_prose": {
+    "wall_s": 17.541,
+    "completion_tokens": 12000,
+    "aggregate_tok_s": 684.1,
+    "errors": 0
+   },
+   "kv_pool_tokens": 3846168,
+   "speculative": {
+    "draft_tokens": 28198,
+    "accepted_tokens": 13502,
+    "acceptance": 0.4788,
+    "accepted_per_step": 0.958
+   }
+  },
+  "mtp_1207_2_draft_tokens": {
+   "solo_prose_tok_s": {
+    "runs": [
+     164.1,
+     161.8,
+     159.8
+    ],
+    "median": 161.8,
+    "completion_tokens": 1500
+   },
+   "solo_code_tok_s": {
+    "runs": [
+     236.2,
+     236.0,
+     242.4
+    ],
+    "median": 236.2,
+    "completion_tokens": 1500
+   },
+   "by_prompt_tokens": {
+    "32744": {
+     "cold_prefill_tok_s": 10803.0,
+     "cold_ttft_s": 3.031,
+     "same_prefix_new_question_ttft_s": 0.211,
+     "decode_on_top_tok_s": 163.6,
+     "decode_on_top_completion_tokens": 600,
+     "answers_correct_cold_reuse": [
+      true,
+      true
+     ]
+    }
+   },
+   "concurrent_4_prose": {
+    "wall_s": 13.63,
+    "completion_tokens": 6000,
+    "aggregate_tok_s": 440.2,
+    "errors": 0
+   },
+   "concurrent_8_prose": {
+    "wall_s": 17.502,
+    "completion_tokens": 12000,
+    "aggregate_tok_s": 685.6,
+    "errors": 0
+   },
+   "kv_pool_tokens": 3848253,
+   "speculative": {
+    "draft_tokens": 27938,
+    "accepted_tokens": 13638,
+    "acceptance": 0.4882,
+    "accepted_per_step": 0.976
+   }
+  },
+  "original_mtp_3_draft_tokens": {
+   "solo_prose_tok_s": {
+    "runs": [
+     141.8,
+     148.1,
+     140.9
+    ],
+    "median": 141.8,
+    "completion_tokens": 1500
+   },
+   "solo_code_tok_s": {
+    "runs": [
+     217.4,
+     223.3,
+     223.3
+    ],
+    "median": 223.3,
+    "completion_tokens": 1500
+   },
+   "by_prompt_tokens": {
+    "32744": {
+     "cold_prefill_tok_s": 10856.8,
+     "cold_ttft_s": 3.016,
+     "same_prefix_new_question_ttft_s": 0.099,
+     "decode_on_top_tok_s": 147.2,
+     "decode_on_top_completion_tokens": 577,
+     "answers_correct_cold_reuse": [
+      true,
+      true
+     ]
+    }
+   },
+   "concurrent_4_prose": {
+    "wall_s": 16.064,
+    "completion_tokens": 6000,
+    "aggregate_tok_s": 373.5,
+    "errors": 0
+   },
+   "concurrent_8_prose": {
+    "wall_s": 20.43,
+    "completion_tokens": 12000,
+    "aggregate_tok_s": 587.4,
+    "errors": 0
+   },
+   "kv_pool_tokens": 3797210,
+   "speculative": {
+    "draft_tokens": 41235,
+    "accepted_tokens": 13837,
+    "acceptance": 0.3356,
+    "accepted_per_step": 1.007
+   }
+  },
+  "mtp_1207_3_draft_tokens": {
+   "solo_prose_tok_s": {
+    "runs": [
+     155.3,
+     149.5,
+     148.8
+    ],
+    "median": 149.5,
+    "completion_tokens": 1500
+   },
+   "solo_code_tok_s": {
+    "runs": [
+     273.5,
+     270.7,
+     274.6
+    ],
+    "median": 273.5,
+    "completion_tokens": 1500
+   },
+   "by_prompt_tokens": {
+    "32744": {
+     "cold_prefill_tok_s": 10838.8,
+     "cold_ttft_s": 3.021,
+     "same_prefix_new_question_ttft_s": 0.1,
+     "decode_on_top_tok_s": 167.7,
+     "decode_on_top_completion_tokens": 600,
+     "answers_correct_cold_reuse": [
+      true,
+      true
+     ]
+    }
+   },
+   "concurrent_4_prose": {
+    "wall_s": 15.237,
+    "completion_tokens": 6000,
+    "aggregate_tok_s": 393.8,
+    "errors": 0
+   },
+   "concurrent_8_prose": {
+    "wall_s": 19.634,
+    "completion_tokens": 12000,
+    "aggregate_tok_s": 611.2,
+    "errors": 0
+   },
+   "kv_pool_tokens": 3797210,
+   "speculative": {
+    "draft_tokens": 38637,
+    "accepted_tokens": 14737,
+    "acceptance": 0.3814,
+    "accepted_per_step": 1.144
+   }
+  }
+ },
+ "notes": [
+  "One boot per arm; three decode repetitions per text; one sample for decode on top of a 32.7K-token context.",
+  "Two texts only (a Portuguese essay and a Python program), thinking off.",
+  "Output on this server is not bit-reproducible between two runs of the same arm (see the gate), so text equality between the two MTP heads is not a usable check. vLLM accepts a draft token only when it matches the target model's choice at that step.",
+  "Prefill is the same in the four arms (10.7K to 10.9K tok/s at 32.7K tokens): the MTP layer takes no part in it."
+ ]
+}

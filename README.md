@@ -9,6 +9,7 @@ Measurements of [Qwen/Qwen4-35B-A3B](https://huggingface.co/Qwen/Qwen4-35B-A3B) 
 5. **Two community stacks run on this box:** lulakien's sm_86 overlays and halt95's Merlin, a vLLM fork.
 6. **Task batteries:** the hybrid against the official FP8, with identical flags.
 7. **An opt-in vLLM patch** that removes the decode penalty of the FP8 KV cache on pre-sm_89 cards.
+8. **A third pass (2026-12-07, evening):** a crash at `--gpu-memory-utilization 0.97`, the recurrent state in FP32, and the official "1207" MTP weights.
 
 **Status: preliminary in places.** The repeated speed matrix has three boots per arm (two for one arm). The first pass, the flag levers, the gate, the community stacks and the task batteries are one boot per arm (two for a few). Differences under about 5% are not resolved anywhere. The quality numbers have known limits, listed under [What these numbers do not show](#what-these-numbers-do-not-show). The evidence files in [`results/`](results/) are summaries extracted from the raw logs and JSON, so you can check every figure below.
 
@@ -19,7 +20,10 @@ Measurements of [Qwen/Qwen4-35B-A3B](https://huggingface.co/Qwen/Qwen4-35B-A3B) 
 - **Fidelity to BF16:** official FP8 > hybrid (about 1 point of top-1 behind) > RTN with the hybrid's layer allocation > uniform 4-bit RTN, at every length. Both the SignRound tuning and the 8-bit layers contribute to the hybrid's lead over uniform RTN.
 - **Tasks:** with identical flags the hybrid and the official FP8 tie on the batteries run here: 60 of 63 reasoning samples each, 10/10 long copies and 10/10 needles each, 3 of 286 retrieval items in favour of the FP8, and 103/103 against 99/103 checks on seven generation tasks (one sample each).
 - **1M-token prompts:** a 1,029,839-token prompt prefilled in 117.6 s on four cards, and 959,651-token prompts decode at about 108 tok/s (four cards, no MTP). Salient needles are found up to 900,868 tokens (a third-party test), but look-alike lines in the middle of the context are lost above ~256K: 4 to 6 of 12 at 512K, 1 or 2 of 12 at ~1M, in every arm and on halt95's Merlin fork.
-- **MTP:** 2 draft tokens are fastest on one stream (+47% to +75% over no MTP), 1 is best with concurrent requests, 3 is never best. MTP costs 18% to 34% of the pool. Quantizing the MTP head's routed experts to 4 bits gives back 4.2% (four cards) to 11.3% (two cards) of the pool at the same acceptance (one boot).
+- **MTP:** 2 draft tokens are fastest on one stream (+47% to +75% over no MTP), 1 is best with concurrent requests, 3 is never best with the original MTP weights (with the 1207 weights 3 is fastest for code on one stream). MTP costs 18% to 34% of the pool. Quantizing the MTP head's routed experts to 4 bits gives back 4.2% (four cards) to 11.3% (two cards) of the pool at the same acceptance (one boot).
+- **Utilization 0.97 is not safe with the hybrid (correction, 2026-12-07):** with the W4g32 MTP head at 0.97 the engine died with CUDA out-of-memory on a cold ~8.2K-token prompt, three times, also as the first request of a fresh boot. At 0.95 the same request passes (pool 3,846,168, −3.5%). See [Third pass](#third-pass-2026-12-07-evening).
+- **The official "1207" MTP weights:** only the 31 `mtp.*` tensors changed. With 2 draft tokens, +3% (prose) and +4% (code) on one stream; with 3 draft tokens code reaches 274 tok/s (+20% over 2 drafts with the old weights), while prose and concurrent throughput stay about 10% below 2 drafts. One boot per arm.
+- **Recurrent state in FP32:** no measurable change in KL, top-1 or NLL against the default BF16 state, on one lot of two 32K-token sequences.
 - **Community stacks on this box:** lulakien's overlays gave +37% (prose) and +92% (code) single-stream decode over his own stock control; halt95's Merlin on four cards without P2P gave a 4.60M-token pool and was 8% to 16% slower on one stream than this vLLM pin.
 
 ## Setup
@@ -301,7 +305,7 @@ One boot per arm except where noted; the base profile is the official FP8 on fou
 | `--language-model-only` (no vision tower) | 3,181,166 | −0.1% | 173 / 206 / 195 | 441 |
 | `--max-cudagraph-capture-size 16` | 3,283,314 | +3.1% | 180 / 203 / 206 | 397 |
 
-- 0.97 is the practical ceiling: at 0.98 the cards had about 23.05 of 23.56 GiB free at startup, less than the requested share.
+- 0.97 is the highest value that boots: at 0.98 the cards had about 23.05 of 23.56 GiB free at startup, less than the requested share. **Correction (2026-12-07): 0.97 boots but is not safe.** This row is one boot of the official FP8; the hybrid with the W4g32 MTP head at 0.97 died on prefill, see [Third pass](#third-pass-2026-12-07-evening).
 - Dropping the vision tower frees 0.43 GiB per card on the first stage (9.28 instead of 9.71 GiB) and the pool does not move: the limit is the second stage, where the MTP layer sits.
 
 **Prefill chunk (`--max-num-batched-tokens`) and card order** (two boots each):
@@ -376,7 +380,7 @@ Data: [`results/mtp-head-quantized.json`](results/mtp-head-quantized.json).
 
 - Both variants load and run on this vLLM pin, with the same acceptance and 2.10 to 2.12 tokens per step. Solo, batched, prefill and prefix reuse stayed within one-boot noise.
 - With the W4g32 head the hybrid holds 3,848,253 tokens on four cards, against 3,185,336 for the official FP8 with its BF16 head (+21%); no quantized-head variant of the official FP8 exists, so that figure mixes a checkpoint change with a head change.
-- MTP with a 1M context on two cards still does not boot with the W4g32 head: 5.23 GiB of KV available against 6.46 needed; vLLM estimated the maximum length at 839,936 (752,896 with the BF16 head). Utilization 0.97 with this head was not tried.
+- MTP with a 1M context on two cards still does not boot with the W4g32 head: 5.23 GiB of KV available against 6.46 needed; vLLM estimated the maximum length at 839,936 (752,896 with the BF16 head). Utilization 0.97 with this head on four cards was tried later and crashes on prefill, see [Third pass](#third-pass-2026-12-07-evening).
 - Not new as an idea: the `Tech2wild/Qwen4-35B-A3B-W4A16-FP8PLE` checkpoint used by [tonyd2wild's recipe](https://github.com/tonyd2wild/Qwen4-35B-A3B-RTX3090) already stores its MTP experts at INT4 g32 in the same tensor layout (I compared names, dtypes and shapes), on another vLLM build; tonyd2wild reports 77% to 89% acceptance at MTP=1. What is measured here is the pool gain on this pin and that acceptance does not move.
 - No variant of the official FP8 with a lighter MTP head was built.
 
@@ -442,6 +446,94 @@ Reasoning: temperature 1.0, top-p 0.95, top-k 20, thinking at the server default
 - **Retrieval:** 3 of 286 items in favour of the official FP8 (one session at 137K, one at 171K, one question in the 88K series). Where both sides missed the same session they gave the same wrong answer (81572 for 73653, 37589 for 45508, 60020 for 60012), which points to a distractor in the test.
 - **Generation:** the official FP8's landing page had a JavaScript error on load, and the three other failed checks follow from it. With one sample at temperature 1.0, one broken page does not measure a difference between checkpoints.
 - **Reading:** the ~1 point of top-1 that the KL puts between the two is real as fidelity to BF16, and it does not show as task loss in these batteries. They are small and ran once; they would not catch a small difference.
+
+## Third pass (2026-12-07, evening)
+
+Four things measured after the profile above went into daily use: hybrid checkpoint, W4g32 MTP head, MTP=2, patched FP8 KV, four cards TP2×PP2, 1M context. One boot per arm throughout.
+
+### Utilization 0.97 crashes the hybrid on prefill
+
+Served at `--gpu-memory-utilization 0.97` (pool 3,985,839), the engine died three times with `torch.OutOfMemoryError` on both workers of the second pipeline stage, the one that holds the MTP layer. The trigger was a cold prompt of about 8.2K tokens (two full 4,096-token chunks); it reproduced as the first request of a fresh boot, with and without `temperature 0`.
+
+| | 0.97 | 0.95 |
+|---|---|---|
+| KV pool (tokens) | 3,985,839 | 3,846,168 (−3.5%) |
+| Cold ~8.2K-token prompt | engine dead, 3 of 3 | passes, 3 of 3 |
+| Second-stage cards after boot / after three such prefills | 23,616 MiB / crash | 23,136 / 24,042 of 24,564 MiB |
+
+Data: [`results/utilization-097-prefill-oom.json`](results/utilization-097-prefill-oom.json).
+
+- The failing allocation is 62 MiB in `hyperconnection.py:239` (`gate = self.input_mix_weight_up(lowrank)`), with 0 to 60 MiB free at each retry and 269 MiB reserved but unallocated by PyTorch. Prefill takes about 900 MiB above the post-boot footprint on those cards, so at 0.97 a request passes or dies on tens of MiB. Larger prompts (32K, 43.6K) had passed on earlier boots of the same configuration.
+- This corrects the flag-lever reading above. "0.97 boots and a 1.03M-token prompt fits" was one boot of the official FP8, which has a different allocation order.
+- On sm_86 the hyper-connection mix takes the generic path: the fused kernels in that file are selected only for sm_100 and sm_90. Enabling the Triton kernel on sm_86, `expandable_segments` in the allocator, and 0.96 were not tried.
+- After the change to 0.95 the server went through the speed profile below, 8 concurrent generations and the task batteries without a crash.
+
+### The deployed profile, through a proxy
+
+Same checkpoint and flags at utilization 0.95, measured through an OpenAI-compatible proxy in front of vLLM. Thinking off, temperature 0. TTFT is the proxy's time to the first upstream token.
+
+| Prompt (tokens) | Cold prefill (tok/s) | Cold TTFT (s) | Same prefix, new question: TTFT (s) | Decode on top of it (tok/s) |
+|---:|---:|---:|---:|---:|
+| 8,240 | 8,720 | 0.94 | 0.276 | 163.0 |
+| 32,753 | 10,860 | 3.02 | 0.219 | 164.6 |
+| 130,764 | 11,138 | 11.74 | 0.214 | 144.7 |
+| 261,423 | 10,793 | 24.22 | 0.239 | 147.5 |
+
+Short prompts: 156.7 tok/s on prose (152.0 to 157.8, three runs of 1,500 tokens) and 225.2 on code (221.9 to 227.4). Four concurrent prose generations: 429 tok/s in total; eight: 678.
+
+A second run of the task batteries on this profile, with the same scripts, prompts, salts and seeds as [Task batteries](#task-batteries-hybrid-against-official-fp8):
+
+| Series | First run (hybrid, BF16 MTP head, direct) | This run (W4g32 MTP head, through the proxy) |
+|---|---|---|
+| Reasoning, 63 samples | 60 | 59 |
+| Long copies / needles | 10 / 10 | 10 / 10 |
+| `retr` 84K × 12 | 12 | 12 |
+| `retr2` 137K × 10 | 7 | 9 |
+| `retr4` 171K × 12 | 9 | 9 |
+| `retr5` 219K × 12 | 12 | 11 |
+| `retrq` 8 documents × 30 questions | 236 of 240 | 235 of 240 |
+| Seven generation tasks, 103 checks | 103 | 99 (the 4 lost checks are in one task) |
+
+Data: [`results/deployed-profile-20261207.json`](results/deployed-profile-20261207.json).
+
+- The two runs differ in more than the MTP head: the proxy asks for the highest reasoning effort when a request does not choose one, and the first run went straight to vLLM, which defaults to `high`. Read the table as the spread of one-sample batteries between two runs of the same target model, not as a head comparison.
+
+### Recurrent state of the linear-attention layers in FP32
+
+Thirty of the forty layers are Gated DeltaNet layers with a per-sequence recurrent state. vLLM keeps it in the model dtype (BF16 here); `mamba_cache_dtype=float32` and `mamba_ssm_cache_dtype=float32` move it to FP32. A third-party engine reports worse perplexity with a half-precision state in its own code, so I measured it with the KL harness: one lot of two 32,768-token held-out sequences, teacher = BF16 with the FP32 state, both hybrid runs in the same window.
+
+| Run | Teacher | Mean KL | Top-1 agreement | NLL |
+|---|---|---:|---:|---:|
+| BF16 repeated, BF16 state (2026-12-06) | BF16, BF16 state | 0.0749 | 93.23% | 2.21627 |
+| BF16 repeated, FP32 state | BF16, FP32 state | 0.0807 | 93.01% | 2.21875 |
+| Hybrid, default state | BF16, FP32 state | 0.1322 | 90.38% | 2.21159 |
+| Hybrid, FP32 state | BF16, FP32 state | 0.1328 | 90.51% | 2.21231 |
+
+Data: [`results/gdn-state-fp32.json`](results/gdn-state-fp32.json).
+
+- No measurable gain. On the hybrid the two states differ by 0.0007 in NLL, a tenth of the spread between two identical runs (0.006 to 0.007 here). The run-to-run divergence of the BF16 model against itself does not shrink with the FP32 state either, so it does not come from the precision of the state.
+- Limits: one lot of two sequences; the cross run on the unquantized model (default state against the FP32-state teacher) was stopped for slowness, so that comparison spans two days.
+
+### The official "1207" MTP weights
+
+On 2026-12-07 Qwen replaced the MTP weights of the BF16 checkpoint (commit [`e45bb952`](https://huggingface.co/Qwen/Qwen4-35B-A3B/commit/e45bb9529f2e6c3f4c2c91984926a3e1619f296d)). Comparing each tensor of shards 31 to 33 by sha256 against revision `849378c8`: **the 31 `mtp.*` tensors changed and the other 1,207 tensors in those shards are identical**, so the rest of a quant made from the older revision stands. I replaced the 31 tensors in the hybrid and rounded the MTP routed experts to W4g32 again (same 0.4219 GiB, same `quantization_config`).
+
+| | Old, 2 draft tokens | New, 2 | Old, 3 | New, 3 |
+|---|---:|---:|---:|---:|
+| Solo decode, prose (tok/s; median of 3) | 156.9 | 161.8 | 141.8 | 149.5 |
+| Solo decode, code | 226.9 | 236.2 | 223.3 | **273.5** |
+| Decode on top of 32.7K tokens (one sample) | 173.0 | 163.6 | 147.2 | 167.7 |
+| 4 concurrent prose generations (total) | 440.2 | 440.2 | 373.5 | 393.8 |
+| 8 concurrent prose generations (total) | 684.1 | 685.6 | 587.4 | 611.2 |
+| Draft tokens accepted | 47.9% | 48.8% | 33.6% | 38.1% |
+| KV pool (tokens) | 3,846,168 | 3,848,253 | 3,797,210 | 3,797,210 |
+
+Data: [`results/mtp-1207-ab.json`](results/mtp-1207-ab.json).
+
+- With 2 draft tokens the new weights give +3% on prose and +4% on code, at the edge of what one boot per arm resolves, and nothing with concurrent requests.
+- With 3 draft tokens they give +22% on code over the old weights with 3, and +20.5% over the old weights with 2. Prose and concurrent throughput with 3 drafts stay about 10% below 2 drafts, and the pool is 1.3% smaller.
+- That matches what other engines reported the same day: a gain on code and math, little on prose.
+- Two texts, thinking off, one boot per arm. Agent traffic was not measured. Output on this server is not bit-reproducible even between two runs of the same arm, so equal text between the two heads is not a usable check; vLLM accepts a draft token only when it matches the target model's choice at that step.
 
 ## What these numbers do not show
 
@@ -541,7 +633,7 @@ Done since the first version: the RTN checkpoint with the same allocation, the o
 2. Port the sm_86 overlays from lulakien's stack to this vLLM pin, one overlay at a time, each with KL and the gate.
 3. Vary the sparse indexer budget and run both recall tests, to see whether the loss of look-alike lines above ~256K moves; measure BF16 recall at the longest length that fits.
 4. Fill HiSparse past the GPU pool, with recall and with MTP. It refuses pipeline parallelism, so four cards need a change in vLLM.
-5. Repeat the levers that matter (utilization 0.97, the quantized MTP head) with three boots, and build a lighter MTP head for the official FP8.
+5. Repeat the quantized MTP head and the 1207 MTP weights with three boots, and build a lighter MTP head for the official FP8. Utilization 0.97 is closed as unsafe for the hybrid; try the Triton hyper-connection kernel on sm_86 and `expandable_segments` before reopening it.
 6. Task batteries with several samples per item, and a held-out set that includes tool-call conversations (masking the parts that overlap the calibration data).
 7. KL with more than four long sequences.
 
@@ -560,6 +652,10 @@ results/flag-levers.json                  utilization, sequences, vision, CUDA g
 results/mtp-head-quantized.json           the hybrid with W8 and W4g32 MTP experts: disk sizes, reconstruction error, serving
 results/community-stacks-on-this-box.json lulakien's stack and Merlin as run on this box, with the authors' published figures
 results/task-batteries.json               hybrid vs official FP8: reasoning, long copies and needles, retrieval, generation tasks
+results/utilization-097-prefill-oom.json  third pass: the out-of-memory crash at utilization 0.97 and the same request at 0.95
+results/deployed-profile-20261207.json    third pass: speed profile of the deployed configuration and a second run of the batteries
+results/gdn-state-fp32.json               third pass: KL, top-1 and NLL with the recurrent state in FP32 against BF16
+results/mtp-1207-ab.json                  third pass: the official 1207 MTP weights against the previous ones, 2 and 3 draft tokens
 results/phase0-layer-sensitivity.json     per-layer 4-bit vs 8-bit proxy error and expert hit counts
 results/autoround-ablation-3-layers.json  iterations × learning rate on three layers, each in isolation
 results/autoround-layer-gain.csv          per-layer loss, RTN vs tuned, in the real 40-layer run
@@ -571,6 +667,7 @@ The `phase0_evidence` and `ablation_evidence` paths inside the recipe are the tw
 
 ## Changelog
 
+- **2026-12-07, evening.** Third pass: corrected the reading of `--gpu-memory-utilization 0.97` (it boots, but the hybrid with the W4g32 MTP head dies on prefill; 0.95 is what runs), added the speed profile and a second run of the batteries on the deployed configuration, the recurrent state in FP32 (no measurable change) and the official 1207 MTP weights with 2 and 3 draft tokens.
 - **2026-12-07.** Added the measurements of 2026-12-06/07: the repeated serving matrix with the official FP8, KL on a clean held-out set in TP2 with an RTN checkpoint of the same allocation, the widened gate with BF16, prompts up to 1.03M tokens with two recall tests, flag levers, a quantized MTP head, HiSparse, two community stacks run on this box, and task batteries. Corrected in the text: the TP4 caveat on KL (TP2 gives the same values), the hybrid's 32K NLL deficit (did not repeat on clean text), the code-domain tie (does not hold on clean text), the non-repeatable output (BF16 repeats, the quantized checkpoints do not), the Thai answers with Chinese characters (BF16 has more of them), "no 1M-token prompt sent", "no task or recall test", "prefix reuse verified only with BF16 KV", "no KL for the patched path", and the Next list. Eight new evidence files. The first-pass tables are unchanged.
 - **2026-12-06, later the same day.** Re-checked every claim against the raw files. Corrected the reading of run 06's missed needle (a refusal), of the zero prefix-cache hits in run 13 (prompt shorter than one cache block) and of the Thai answers with Chinese characters; added the memory and pool of the official FP8 as loaded for the KL runs, a boot-to-boot noise bound for the KL table, and two evidence files. No number in the tables changed.
 - **2026-12-06.** First version.

@@ -1,0 +1,156 @@
+{
+ "description": "The profile as deployed on 2026-12-07 (hybrid, W4g32 MTP experts with the original MTP weights, MTP=2, utilization 0.95), measured through an OpenAI-compatible proxy in front of vLLM: a speed profile and a second run of the task batteries.",
+ "setup": "vLLM 0.35.0rc1.dev267+g937ab3837, four cards TP2xPP2, hybrid checkpoint with W4g32 MTP experts, patched FP8 KV, --gpu-memory-utilization 0.95, --max-num-seqs 16, --max-num-batched-tokens 4096, 1,048,576-token context, vision on, prefix caching on. Requests: thinking off, temperature 0, top_p 1, streaming. TTFT is the proxy's time to the first upstream token; decode rate is (completion_tokens - 1) / (client wall time - TTFT).",
+ "speed": {
+  "solo_prose_tok_s": {
+   "runs": [
+    152.0,
+    157.8,
+    156.7
+   ],
+   "median": 156.7,
+   "completion_tokens": 1500
+  },
+  "solo_code_tok_s": {
+   "runs": [
+    225.2,
+    221.9,
+    227.4
+   ],
+   "median": 225.2,
+   "completion_tokens": 1500
+  },
+  "by_prompt_tokens": {
+   "8240": {
+    "cold_prefill_tok_s": 8719.6,
+    "cold_ttft_s": 0.945,
+    "same_prefix_new_question_ttft_s": 0.276,
+    "decode_on_top_tok_s": 163.0,
+    "decode_on_top_completion_tokens": 600,
+    "answers_correct_cold_reuse": [
+     true,
+     true
+    ]
+   },
+   "32753": {
+    "cold_prefill_tok_s": 10859.7,
+    "cold_ttft_s": 3.016,
+    "same_prefix_new_question_ttft_s": 0.219,
+    "decode_on_top_tok_s": 164.6,
+    "decode_on_top_completion_tokens": 600,
+    "answers_correct_cold_reuse": [
+     true,
+     true
+    ]
+   },
+   "130764": {
+    "cold_prefill_tok_s": 11138.3,
+    "cold_ttft_s": 11.74,
+    "same_prefix_new_question_ttft_s": 0.214,
+    "decode_on_top_tok_s": 144.7,
+    "decode_on_top_completion_tokens": 584,
+    "answers_correct_cold_reuse": [
+     true,
+     true
+    ]
+   },
+   "261423": {
+    "cold_prefill_tok_s": 10793.2,
+    "cold_ttft_s": 24.221,
+    "same_prefix_new_question_ttft_s": 0.239,
+    "decode_on_top_tok_s": 147.5,
+    "decode_on_top_completion_tokens": 600,
+    "answers_correct_cold_reuse": [
+     true,
+     true
+    ]
+   }
+  },
+  "concurrent_4_prose": {
+   "wall_s": 13.979,
+   "completion_tokens": 6000,
+   "aggregate_tok_s": 429.2,
+   "errors": 0
+  },
+  "concurrent_8_prose": {
+   "wall_s": 17.697,
+   "completion_tokens": 12000,
+   "aggregate_tok_s": 678.1,
+   "errors": 0
+  }
+ },
+ "batteries_second_run": {
+  "note": "Same scripts, prompts, salts and seeds as results/task-batteries.json. Differences from that run: this checkpoint has the W4g32 MTP experts, and the proxy sets the reasoning effort to its highest level when a request does not choose one (the earlier run went straight to vLLM, which defaults to 'high').",
+  "reasoning_63_samples": {
+   "correct": 59,
+   "lenient_only": 1,
+   "errors": 0,
+   "truncated": 0,
+   "not_3_of_3": {
+    "hard_potencia_modular": 2,
+    "hard_caminhos": 1,
+    "hard_sextas_13": 2
+   }
+  },
+  "long_copies_and_needles": {
+   "copy_exact": 10,
+   "copy_n": 10,
+   "needle_correct": 10,
+   "needle_n": 10,
+   "errors": 0
+  },
+  "retr_84k_x12": {
+   "correct": 12,
+   "n": 12,
+   "errors": 0,
+   "first_prompt_tokens": 84225,
+   "wall_s": 93.0
+  },
+  "retr2_137k_x10": {
+   "correct": 9,
+   "n": 10,
+   "errors": 0,
+   "first_prompt_tokens": 136575,
+   "wall_s": 124.9
+  },
+  "retr4_171k_x12": {
+   "correct": 9,
+   "n": 12,
+   "errors": 0,
+   "first_prompt_tokens": 170700,
+   "wall_s": 187.6
+  },
+  "retr5_219k_x12": {
+   "correct": 11,
+   "n": 12,
+   "errors": 0,
+   "first_prompt_tokens": 219450,
+   "wall_s": 244.4
+  },
+  "retrq_8_docs_x30": {
+   "correct": 235,
+   "n": 240,
+   "errors": 0,
+   "first_prompt_tokens": 87825,
+   "wall_s": 105.9,
+   "cold": [
+    8,
+    8
+   ],
+   "resumed": [
+    227,
+    232
+   ]
+  },
+  "generation_tasks_checks": {
+   "agenda": "13/13",
+   "moeda": "31/35",
+   "sql": "12/12",
+   "landing": "11/11",
+   "kanban": "11/11",
+   "snake": "11/11",
+   "dashboard": "10/10"
+  },
+  "generation_tasks_total": "99/103"
+ }
+}
